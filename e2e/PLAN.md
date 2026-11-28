@@ -7,7 +7,7 @@ real Rust backend and a real SQLite database. No mocks.
 
 | Piece | Choice | Why |
 | --- | --- | --- |
-| Driver | `tauri-driver` + `msedgedriver` 154 | Matches the installed WebView2 runtime exactly, so the DOM under test is the one users get |
+| Driver | `tauri-driver` + `msedgedriver` 158 | Matches the installed WebView2 runtime exactly, so the DOM under test is the one users get |
 | Client | ~150 lines of W3C WebDriver over `fetch`, no dependencies | Nothing to install, nothing to keep current |
 | Isolation | Built with identifier `dev.t21.turbo-reader.e2e` | Its own database and its own WebView2 profile. A test can never touch real feeds, real settings or real window state |
 | Feeds | A local fixture server | Deterministic content, controllable failures, no network |

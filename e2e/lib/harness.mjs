@@ -84,7 +84,8 @@ export async function launch({ keepData = false } = {}) {
   const port = await freePort()
   const nativePort = await freePort()
   const driver = spawn(
-    path.join(process.env.USERPROFILE ?? "", ".cargo", "bin", "tauri-driver.exe"),
+    // `cargo install` puts it in $CARGO_HOME\bin, ~\.cargo\bin by default.
+    path.join(process.env.CARGO_HOME || path.join(process.env.USERPROFILE ?? "", ".cargo"), "bin", "tauri-driver.exe"),
     ["--port", String(port), "--native-port", String(nativePort), "--native-driver", EDGE_DRIVER],
     { stdio: "ignore", windowsHide: true },
   )
