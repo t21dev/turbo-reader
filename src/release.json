@@ -1,56 +1,56 @@
 {
-  "version": "0.34.0",
-  "date": "2026-11-28",
-  "page": "https://github.com/t21dev/turbo-reader/releases/tag/v0.34.0",
+  "version": "0.35.0",
+  "date": "2026-11-30",
+  "page": "https://github.com/t21dev/turbo-reader/releases/tag/v0.35.0",
   "assets": {
     "windows": {
-      "name": "Turbo.Reader_0.34.0_x64-setup.exe",
-      "url": "https://github.com/t21dev/turbo-reader/releases/download/v0.34.0/Turbo.Reader_0.34.0_x64-setup.exe",
-      "size": 5109943
+      "name": "Turbo.Reader_0.35.0_x64-setup.exe",
+      "url": "https://github.com/t21dev/turbo-reader/releases/download/v0.35.0/Turbo.Reader_0.35.0_x64-setup.exe",
+      "size": 5121423
     },
     "windowsMsi": {
-      "name": "Turbo.Reader_0.34.0_x64_en-US.msi",
-      "url": "https://github.com/t21dev/turbo-reader/releases/download/v0.34.0/Turbo.Reader_0.34.0_x64_en-US.msi",
-      "size": 6414336
+      "name": "Turbo.Reader_0.35.0_x64_en-US.msi",
+      "url": "https://github.com/t21dev/turbo-reader/releases/download/v0.35.0/Turbo.Reader_0.35.0_x64_en-US.msi",
+      "size": 6430720
     },
     "windowsPortable": {
-      "name": "Turbo.Reader_0.34.0_x64_portable.zip",
-      "url": "https://github.com/t21dev/turbo-reader/releases/download/v0.34.0/Turbo.Reader_0.34.0_x64_portable.zip",
-      "size": 6229922
+      "name": "Turbo.Reader_0.35.0_x64_portable.zip",
+      "url": "https://github.com/t21dev/turbo-reader/releases/download/v0.35.0/Turbo.Reader_0.35.0_x64_portable.zip",
+      "size": 6245418
     },
     "macArm": {
-      "name": "Turbo.Reader_0.34.0_aarch64.dmg",
-      "url": "https://github.com/t21dev/turbo-reader/releases/download/v0.34.0/Turbo.Reader_0.34.0_aarch64.dmg",
-      "size": 6119026
+      "name": "Turbo.Reader_0.35.0_aarch64.dmg",
+      "url": "https://github.com/t21dev/turbo-reader/releases/download/v0.35.0/Turbo.Reader_0.35.0_aarch64.dmg",
+      "size": 6130795
     },
     "macIntel": {
-      "name": "Turbo.Reader_0.34.0_x64.dmg",
-      "url": "https://github.com/t21dev/turbo-reader/releases/download/v0.34.0/Turbo.Reader_0.34.0_x64.dmg",
-      "size": 6589157
+      "name": "Turbo.Reader_0.35.0_x64.dmg",
+      "url": "https://github.com/t21dev/turbo-reader/releases/download/v0.35.0/Turbo.Reader_0.35.0_x64.dmg",
+      "size": 6590205
     },
     "appimage": {
-      "name": "Turbo.Reader_0.34.0_amd64.AppImage",
-      "url": "https://github.com/t21dev/turbo-reader/releases/download/v0.34.0/Turbo.Reader_0.34.0_amd64.AppImage",
-      "size": 85445112
+      "name": "Turbo.Reader_0.35.0_amd64.AppImage",
+      "url": "https://github.com/t21dev/turbo-reader/releases/download/v0.35.0/Turbo.Reader_0.35.0_amd64.AppImage",
+      "size": 85465592
     },
     "deb": {
-      "name": "Turbo.Reader_0.34.0_amd64.deb",
-      "url": "https://github.com/t21dev/turbo-reader/releases/download/v0.34.0/Turbo.Reader_0.34.0_amd64.deb",
-      "size": 7154686
+      "name": "Turbo.Reader_0.35.0_amd64.deb",
+      "url": "https://github.com/t21dev/turbo-reader/releases/download/v0.35.0/Turbo.Reader_0.35.0_amd64.deb",
+      "size": 7173782
     },
     "rpm": {
-      "name": "Turbo.Reader-0.34.0-1.x86_64.rpm",
-      "url": "https://github.com/t21dev/turbo-reader/releases/download/v0.34.0/Turbo.Reader-0.34.0-1.x86_64.rpm",
-      "size": 7159673
+      "name": "Turbo.Reader-0.35.0-1.x86_64.rpm",
+      "url": "https://github.com/t21dev/turbo-reader/releases/download/v0.35.0/Turbo.Reader-0.35.0-1.x86_64.rpm",
+      "size": 7178676
     },
     "flatpak": {
-      "name": "Turbo.Reader_0.34.0_x86_64.flatpak",
-      "url": "https://github.com/t21dev/turbo-reader/releases/download/v0.34.0/Turbo.Reader_0.34.0_x86_64.flatpak",
-      "size": 6077992
+      "name": "Turbo.Reader_0.35.0_x86_64.flatpak",
+      "url": "https://github.com/t21dev/turbo-reader/releases/download/v0.35.0/Turbo.Reader_0.35.0_x86_64.flatpak",
+      "size": 6086888
     },
     "checksums": {
       "name": "SHA256SUMS.txt",
-      "url": "https://github.com/t21dev/turbo-reader/releases/download/v0.34.0/SHA256SUMS.txt",
+      "url": "https://github.com/t21dev/turbo-reader/releases/download/v0.35.0/SHA256SUMS.txt",
       "size": 1084
     }
   }
