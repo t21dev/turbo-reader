@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react"
 import { isPermissionGranted, requestPermission } from "@tauri-apps/plugin-notification"
 import { api, type BackgroundPrefs as Prefs } from "@/lib/api"
-import { isLinux, isMac } from "@/lib/platform"
+import { isLinux, isMac, isWindows } from "@/lib/platform"
 import { cn } from "@/lib/utils"
 import { KeepRunningOffer } from "@/components/KeepRunningOffer"
 
@@ -136,6 +136,21 @@ export function BackgroundPrefs({ withAgents = false }: { withAgents?: boolean }
           ))}
         </div>
       </Row>
+
+      {isWindows && !withAgents && (
+        <Row
+          id="bg-memory"
+          title="Use less memory while hidden"
+          detail="While the window is minimised or in the tray, the page gives back memory it is not using. Nothing is closed, and it is back to normal as soon as you open the window."
+        >
+          <Switch
+            on={prefs?.lowMemoryHidden !== false}
+            disabled={!prefs}
+            labelledBy="bg-memory"
+            onToggle={() => prefs && void save({ ...prefs, lowMemoryHidden: !prefs.lowMemoryHidden })}
+          />
+        </Row>
+      )}
 
       {withAgents && (
         <Row

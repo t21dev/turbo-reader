@@ -172,6 +172,16 @@ A new paragraph about the video.</media:description>
       ]),
     ],
 
+    // A teaser feed set to always load full articles (issue #7).
+    "/teaser-auto.xml": () => [
+      200,
+      "application/rss+xml",
+      rss(base, "Fixture Auto Full", [
+        rssItem({ guid: "auto-1", title: "A teaser that loads itself", link: `${base}/article/full`,
+          date: now - 2 * HOUR, html: "<p>Only the opening line.</p>" }),
+      ]),
+    ],
+
     "/article/full": () => [
       200,
       "text/html",

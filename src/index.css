@@ -392,6 +392,19 @@
     transition-property: color, background-color, border-color, text-decoration-color, fill, stroke;
   }
 
+  /* Article rows and cards off screen skip layout and paint until they are
+     scrolled near. `auto` remembers each one's real size once it has been
+     drawn, so the scrollbar stays put; the number is only the first guess.
+     Webviews without content-visibility ignore both and draw everything. */
+  .list-row {
+    content-visibility: auto;
+    contain-intrinsic-size: auto 88px;
+  }
+  .card-tile {
+    content-visibility: auto;
+    contain-intrinsic-size: auto 300px;
+  }
+
   /* Expanding region without animating height. */
   .collapse-grid {
     display: grid;

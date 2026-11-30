@@ -28,6 +28,7 @@ import { readHomePrefs, writeHomePrefs, type HomePrefs } from "@/lib/home"
 import { installScale } from "@/lib/scale"
 import {
   api,
+  INLINE_ICON,
   type Group,
   type HomeItem,
   type ItemFull,
@@ -114,10 +115,25 @@ export default function App() {
   // library never flashes up during an ordinary start.
   const [treeLoaded, setTreeLoaded] = useState(false)
 
-  const loadTree = useCallback(async () => {
-    const [g, s] = await Promise.all([api.listGroups(), api.listSources()])
+  // Favicons stored inline, kept here rather than sent with every reload of
+  // the feed list: they are most of its bytes and change only when an icon
+  // lookup finds one ("icons-updated").
+  const inlineIcons = useRef<Map<number, string> | null>(null)
+  const loadTree = useCallback(async (opts?: { icons?: boolean }) => {
+    const fresh = opts?.icons === true || inlineIcons.current === null
+    const [g, s, ic] = await Promise.all([
+      api.listGroups(),
+      api.listSources(false),
+      fresh ? api.sourceIcons() : null,
+    ])
+    if (ic) inlineIcons.current = new Map(ic)
+    // A feed whose icon is not in the cache yet (just added, say): fetch again.
+    if (s.some((x) => x.iconUrl === INLINE_ICON && !inlineIcons.current!.has(x.id))) {
+      inlineIcons.current = new Map(await api.sourceIcons())
+    }
+    const cache = inlineIcons.current!
     setGroups(g)
-    setSources(s)
+    setSources(s.map((x) => (x.iconUrl === INLINE_ICON ? { ...x, iconUrl: cache.get(x.id) ?? null } : x)))
     setTreeLoaded(true)
   }, [])
 
@@ -167,21 +183,54 @@ export default function App() {
     void api.setSetting("refresh_minutes", prefs.refreshMinutes)
   }, [prefs.refreshMinutes])
 
+  // What a finished refresh reloads. Everything, unless "quiet refresh" is on
+  // (Settings > Feeds, the default): then a refresh with nothing new updates
+  // the feed list alone (last checked, failing feeds), since the articles and
+  // home are as they were, and a hidden window waits until it is shown.
+  const quietRefresh = useRef(prefs.quietRefresh)
+  quietRefresh.current = prefs.quietRefresh
+  const afterRefresh = useRef<(full: boolean) => void>(() => undefined)
+  afterRefresh.current = (full) => {
+    if (!full) {
+      void loadTree()
+      return
+    }
+    void Promise.all([loadTree(), loadItems()])
+    setHomeRevision((n) => n + 1)
+  }
+  const pendingReload = useRef<"none" | "tree" | "full">("none")
+
   useEffect(() => {
     const started = listen("refresh-started", () => setBusy(true))
     // Icons are looked up after the articles land, so only the tree reloads.
-    const icons = listen("icons-updated", () => void loadTree())
-    const updated = listen("feeds-updated", () => {
+    const icons = listen("icons-updated", () => void loadTree({ icons: true }))
+    // The payload is the refresh's report, straight from Rust (snake_case),
+    // or nothing when an AI agent changed something.
+    const updated = listen<{ new_items?: number } | null>("feeds-updated", (ev) => {
       setBusy(false)
-      void Promise.all([loadTree(), loadItems()])
-      setHomeRevision((n) => n + 1)
+      const quiet = quietRefresh.current
+      const full = !quiet || !ev.payload || (ev.payload.new_items ?? 1) > 0
+      if (quiet && document.visibilityState === "hidden") {
+        if (full) pendingReload.current = "full"
+        else if (pendingReload.current === "none") pendingReload.current = "tree"
+        return
+      }
+      afterRefresh.current(full)
     })
+    const onVisible = () => {
+      if (document.visibilityState !== "visible" || pendingReload.current === "none") return
+      const full = pendingReload.current === "full"
+      pendingReload.current = "none"
+      afterRefresh.current(full)
+    }
+    document.addEventListener("visibilitychange", onVisible)
     return () => {
       void started.then((off) => off())
       void updated.then((off) => off())
       void icons.then((off) => off())
+      document.removeEventListener("visibilitychange", onVisible)
     }
-  }, [loadTree, loadItems])
+  }, [loadTree])
 
   // The input stays instant; the query it drives is debounced, so typing
   // doesn't fire a round trip per keystroke.
@@ -279,6 +328,12 @@ export default function App() {
         })
       }),
 
+    toggleFullContent: (s: Source) =>
+      void attempt("Changing the feed", async () => {
+        await api.updateSource(s.id, { fullContent: !s.fullContent })
+        await afterTreeChange()
+      }),
+
     togglePin: (s: Source) =>
       void attempt(s.pinned ? "Unpinning" : "Pinning", async () => {
         await api.setPinned(s.id, !s.pinned)
@@ -367,8 +422,12 @@ export default function App() {
     setBusy(true)
     try {
       await api.fetchAll()
-      await Promise.all([loadTree(), loadItems()])
-      setHomeRevision((n) => n + 1)
+      // The refresh's "feeds-updated" reloads what changed. Reloading here as
+      // well did all of it twice; quiet refresh leaves it to the event.
+      if (!prefs.quietRefresh) {
+        await Promise.all([loadTree(), loadItems()])
+        setHomeRevision((n) => n + 1)
+      }
     } catch (err) {
       notify(`Refreshing failed: ${String(err)}`, "error")
     } finally {
@@ -912,7 +971,7 @@ export default function App() {
               }
               onHide={(it) => void hide(it.id)}
               onContentLoaded={(id, content) =>
-                setCurrent((prev) => (prev && prev.id === id ? { ...prev, content } : prev))
+                setCurrent((prev) => (prev && prev.id === id ? { ...prev, content, loadFull: false } : prev))
               }
               reading={reading}
               onToggleReading={() => setReading((v) => !v)}
@@ -928,7 +987,7 @@ export default function App() {
             }
             onHide={(it) => void hide(it.id)}
             onContentLoaded={(id, content) =>
-              setCurrent((prev) => (prev && prev.id === id ? { ...prev, content } : prev))
+              setCurrent((prev) => (prev && prev.id === id ? { ...prev, content, loadFull: false } : prev))
             }
             onBack={() => setCurrent(null)}
             reading={reading}
@@ -1025,7 +1084,7 @@ export default function App() {
               onToggleRead={(it) => void toggleRead(it.id, homeReading.sourceId, !it.read)}
               onHide={(it) => void hide(it.id)}
               onContentLoaded={(id, content) =>
-                setCurrent((prev) => (prev && prev.id === id ? { ...prev, content } : prev))
+                setCurrent((prev) => (prev && prev.id === id ? { ...prev, content, loadFull: false } : prev))
               }
               onClose={dismiss}
             />

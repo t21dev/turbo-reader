@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react"
+import { memo, useCallback, useEffect, useMemo, useRef } from "react"
 import { Search, SortDesc, SortAsc, CheckCheck, CircleDot, Star, Copy, EyeOff } from "lucide-react"
 import type { ItemSummary } from "@/lib/api"
 import { cn, relativeTime } from "@/lib/utils"
@@ -35,6 +35,17 @@ export function ArticleList(p: Props) {
   useEffect(() => {
     scroller.current?.scrollTo({ top: 0 })
   }, [p.scopeKey])
+
+  // One lookup per row instead of a scan of every feed per row.
+  const sourceById = useMemo(() => new Map(p.sources.map((s) => [s.id, s])), [p.sources])
+  // Stable handlers, so a row that did not change is not drawn again when
+  // the selection or another row does. The parent passes new arrows on
+  // every render; these always call the latest ones.
+  const latest = useRef(p)
+  latest.current = p
+  const onSelect = useCallback((it: ItemSummary) => latest.current.onSelect(it), [])
+  const onStar = useCallback((it: ItemSummary) => latest.current.onStar(it), [])
+  const onHide = useCallback((it: ItemSummary) => latest.current.onHide(it), [])
 
   return (
     <section className="flex h-full w-[380px] shrink-0 flex-col border-r border-border bg-background">
@@ -74,90 +85,17 @@ export function ArticleList(p: Props) {
       </div>
 
       <div ref={scroller} className="min-h-0 flex-1 overflow-y-auto">
-        {p.items.map((it) => {
-          const active = it.id === p.selectedId
-          const source = p.sources.find((s) => s.id === it.sourceId)
-          return (
-            <article
-              key={it.id}
-              onClick={() => p.onSelect(it)}
-              className={cn(
-                "group relative cursor-pointer border-b border-border/60 px-3 py-2.5",
-                "transition-colors duration-150 ease-in-out",
-                active ? "bg-elevated" : "hover:bg-secondary/70",
-                it.read && !active && "opacity-[0.78]",
-              )}
-            >
-              {active && <span className="absolute left-0 top-0 h-full w-[2px] bg-system" />}
-              <div className="flex items-start gap-2.5">
-                {!it.read && (
-                  <span className="mt-[7px] block h-1.5 w-1.5 shrink-0 rounded-full bg-system" />
-                )}
-                <div className="min-w-0 flex-1">
-                  <div className="flex items-center gap-1.5 text-[11px] text-subtle">
-                    {source && <FeedIcon source={source} size={12} />}
-                    <span className="truncate">{it.sourceName}</span>
-                    <span aria-hidden>·</span>
-                    <span className="tabular shrink-0">{relativeTime(it.published)}</span>
-                    <div className="flex-1" />
-                    <button
-                      type="button"
-                      onClick={(e) => {
-                        e.stopPropagation()
-                        p.onHide(it)
-                      }}
-                      title="Hide article"
-                      className="shrink-0 opacity-0 transition-opacity duration-150 hover:text-foreground group-hover:opacity-70"
-                    >
-                      <EyeOff size={12} />
-                    </button>
-                    <button
-                      type="button"
-                      onClick={(e) => {
-                        e.stopPropagation()
-                        p.onStar(it)
-                      }}
-                      title={it.starred ? "Unstar" : "Star"}
-                      className={cn(
-                        "shrink-0 transition-opacity duration-150 hover:opacity-100",
-                        it.starred ? "opacity-100" : "opacity-0 group-hover:opacity-70",
-                      )}
-                    >
-                      <Star
-                        size={12}
-                        className={it.starred ? "fill-starred text-starred" : undefined}
-                      />
-                    </button>
-                  </div>
-                  <h3
-                    className={cn(
-                      "mt-1 line-clamp-2 text-[13px] leading-snug tracking-tight",
-                      it.read ? "font-normal text-muted-foreground" : "font-medium text-foreground",
-                    )}
-                  >
-                    {it.title}
-                  </h3>
-                  {it.snippet && (
-                    <p className="snippet mt-1 line-clamp-2 text-[12px] leading-relaxed text-subtle">
-                      {it.snippet}
-                    </p>
-                  )}
-                </div>
-                {it.thumbnail && (
-                  <img
-                    src={it.thumbnail}
-                    alt=""
-                    loading="lazy"
-                    className="thumb h-14 w-14 shrink-0 rounded-md object-cover"
-                    onError={(e) => {
-                      ;(e.currentTarget as HTMLImageElement).style.display = "none"
-                    }}
-                  />
-                )}
-              </div>
-            </article>
-          )
-        })}
+        {p.items.map((it) => (
+          <ArticleRow
+            key={it.id}
+            it={it}
+            active={it.id === p.selectedId}
+            source={sourceById.get(it.sourceId)}
+            onSelect={onSelect}
+            onStar={onStar}
+            onHide={onHide}
+          />
+        ))}
 
         {!p.loading && p.items.length === 0 && (
           <p className="animate-rise px-4 py-10 text-center text-[12px] text-subtle">
@@ -168,6 +106,106 @@ export function ArticleList(p: Props) {
     </section>
   )
 }
+
+type RowSource = Props["sources"][number]
+
+/** One article in the list. Memoised: selecting an article or marking one
+    read redraws the rows that changed, not all of them. */
+const ArticleRow = memo(function ArticleRow({
+  it,
+  active,
+  source,
+  onSelect,
+  onStar,
+  onHide,
+}: {
+  it: ItemSummary
+  active: boolean
+  source: RowSource | undefined
+  onSelect: (item: ItemSummary) => void
+  onStar: (item: ItemSummary) => void
+  onHide: (item: ItemSummary) => void
+}) {
+  return (
+    <article
+      onClick={() => onSelect(it)}
+      className={cn(
+        "list-row group relative cursor-pointer border-b border-border/60 px-3 py-2.5",
+        "transition-colors duration-150 ease-in-out",
+        active ? "bg-elevated" : "hover:bg-secondary/70",
+        it.read && !active && "opacity-[0.78]",
+      )}
+    >
+      {active && <span className="absolute left-0 top-0 h-full w-[2px] bg-system" />}
+      <div className="flex items-start gap-2.5">
+        {!it.read && (
+          <span className="mt-[7px] block h-1.5 w-1.5 shrink-0 rounded-full bg-system" />
+        )}
+        <div className="min-w-0 flex-1">
+          <div className="flex items-center gap-1.5 text-[11px] text-subtle">
+            {source && <FeedIcon source={source} size={12} />}
+            <span className="truncate">{it.sourceName}</span>
+            <span aria-hidden>·</span>
+            <span className="tabular shrink-0">{relativeTime(it.published)}</span>
+            <div className="flex-1" />
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation()
+                onHide(it)
+              }}
+              title="Hide article"
+              className="shrink-0 opacity-0 transition-opacity duration-150 hover:text-foreground group-hover:opacity-70"
+            >
+              <EyeOff size={12} />
+            </button>
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation()
+                onStar(it)
+              }}
+              title={it.starred ? "Unstar" : "Star"}
+              className={cn(
+                "shrink-0 transition-opacity duration-150 hover:opacity-100",
+                it.starred ? "opacity-100" : "opacity-0 group-hover:opacity-70",
+              )}
+            >
+              <Star
+                size={12}
+                className={it.starred ? "fill-starred text-starred" : undefined}
+              />
+            </button>
+          </div>
+          <h3
+            className={cn(
+              "mt-1 line-clamp-2 text-[13px] leading-snug tracking-tight",
+              it.read ? "font-normal text-muted-foreground" : "font-medium text-foreground",
+            )}
+          >
+            {it.title}
+          </h3>
+          {it.snippet && (
+            <p className="snippet mt-1 line-clamp-2 text-[12px] leading-relaxed text-subtle">
+              {it.snippet}
+            </p>
+          )}
+        </div>
+        {it.thumbnail && (
+          <img
+            src={it.thumbnail}
+            alt=""
+            loading="lazy"
+            className="thumb h-14 w-14 shrink-0 rounded-md object-cover"
+            onError={(e) => {
+              ;(e.currentTarget as HTMLImageElement).style.display = "none"
+            }}
+          />
+        )}
+      </div>
+    </article>
+  )
+})
 
 /** Unread only, hide duplicates, and the order: the same three toggles over
     the list and the card grid. */

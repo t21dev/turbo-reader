@@ -62,11 +62,18 @@ pub fn client() -> Result<reqwest::Client> {
 
 /// Fetch one feed. `etag`/`last_modified` make the poll conditional, so an
 /// unchanged feed costs a 304 and no parsing at all.
+///
+/// `known` is handed every guid in the document and returns the ones already
+/// stored. Those are left out of the outcome before their HTML is sanitised:
+/// on an ordinary refresh nearly every entry in a feed is one already stored,
+/// and sanitising it only for the insert to ignore it was most of the CPU a
+/// refresh spent.
 pub async fn fetch(
     client: &reqwest::Client,
     url: &str,
     etag: Option<&str>,
     last_modified: Option<&str>,
+    known: impl FnOnce(&[String]) -> HashSet<String>,
 ) -> Result<FetchOutcome> {
     let mut req = client.get(url).header("Accept", "application/rss+xml, application/atom+xml, application/xml, application/feed+json, text/xml;q=0.9, */*;q=0.8");
     if let Some(tag) = etag {
@@ -104,14 +111,28 @@ pub async fn fetch(
     let new_lm = header("last-modified");
 
     let bytes = res.bytes().await?;
-    parse(&bytes, url, new_etag, new_lm)
+    parse_new(&bytes, url, new_etag, new_lm, known)
 }
 
+/// Every entry in the document, as the feed preview and tests need it.
 pub fn parse(
     bytes: &[u8],
     source_url: &str,
     etag: Option<String>,
     last_modified: Option<String>,
+) -> Result<FetchOutcome> {
+    parse_new(bytes, source_url, etag, last_modified, |_| HashSet::new())
+}
+
+/// Parse, leaving out the entries whose guid `known` says are stored already.
+/// Identity (guid) comes from the link and title alone, so it is worked out
+/// before the expensive part: sanitising the body.
+pub fn parse_new(
+    bytes: &[u8],
+    source_url: &str,
+    etag: Option<String>,
+    last_modified: Option<String>,
+    known: impl FnOnce(&[String]) -> HashSet<String>,
 ) -> Result<FetchOutcome> {
     let base = url::Url::parse(source_url).ok();
     let feed = feed_rs::parser::parse(bytes).map_err(|e| anyhow!("parse: {e}"))?;
@@ -129,9 +150,9 @@ pub fn parse(
         .map(|i| i.uri.clone())
         .or_else(|| feed.logo.as_ref().map(|i| i.uri.clone()));
 
-    let mut entries = Vec::with_capacity(feed.entries.len());
+    // First pass: identity only. Cheap, and enough to ask what is stored.
     let mut seen: HashSet<String> = HashSet::new();
-
+    let mut pending = Vec::with_capacity(feed.entries.len());
     for e in feed.entries {
         let link = e
             .links
@@ -147,6 +168,27 @@ pub fn parse(
             .filter(|s| !s.is_empty())
             .unwrap_or_else(|| "Untitled".to_owned());
 
+        // A feed that gives no guid still needs a stable identity across polls.
+        let guid = if e.id.trim().is_empty() {
+            hash(&[link.as_deref().unwrap_or(""), &title])
+        } else {
+            e.id.clone()
+        };
+        if !seen.insert(guid.clone()) {
+            continue; // same guid twice in one document
+        }
+        pending.push((guid, link, title, e));
+    }
+
+    let guids: Vec<String> = pending.iter().map(|(g, ..)| g.clone()).collect();
+    let stored = known(&guids);
+    drop(guids);
+
+    let mut entries = Vec::with_capacity(pending.len().saturating_sub(stored.len()));
+    for (guid, link, title, e) in pending {
+        if stored.contains(&guid) {
+            continue;
+        }
         // Prefer full content, then the summary, then a media description.
         // That last one is what YouTube feeds carry: an Atom entry with no
         // body at all, and the text under media:group. Without it a YouTube
@@ -174,16 +216,6 @@ pub fn parse(
             .next()
             .or_else(|| first_image(&content))
             .map(|u| absolutise(&u, base.as_ref()));
-
-        // A feed that gives no guid still needs a stable identity across polls.
-        let guid = if e.id.trim().is_empty() {
-            hash(&[link.as_deref().unwrap_or(""), &title])
-        } else {
-            e.id.clone()
-        };
-        if !seen.insert(guid.clone()) {
-            continue; // same guid twice in one document
-        }
 
         let published = e
             .published
@@ -622,5 +654,35 @@ mod tests {
     fn snippet_strips_markup() {
         let s = snippet_of("<p>Hello <b>there</b></p>");
         assert_eq!(s, "Hello there");
+    }
+
+    const TWO: &str = r#"<?xml version="1.0"?><rss version="2.0"><channel><title>T</title>
+        <item><guid>a</guid><title>Old</title><link>https://x.test/a</link>
+              <description>&lt;p&gt;Old body&lt;/p&gt;</description></item>
+        <item><guid>b</guid><title>New</title><link>https://x.test/b</link>
+              <description>&lt;p&gt;New &lt;img src="/i.png"&gt;&lt;/p&gt;</description></item>
+        </channel></rss>"#;
+
+    /// Entries already stored are left out before sanitising, and the rest
+    /// come out exactly as a full parse makes them.
+    #[test]
+    fn stored_entries_are_skipped_and_new_ones_are_unchanged() {
+        let mut asked = Vec::new();
+        let out = parse_new(TWO.as_bytes(), "https://x.test/feed", None, None, |g| {
+            asked = g.to_vec();
+            HashSet::from(["a".to_string()])
+        })
+        .unwrap();
+        assert_eq!(asked, vec!["a".to_string(), "b".to_string()], "asked about every guid");
+        assert_eq!(out.entries.len(), 1);
+        let full = parse(TWO.as_bytes(), "https://x.test/feed", None, None).unwrap();
+        assert_eq!(full.entries.len(), 2, "a plain parse keeps everything");
+        let (a, b) = (&out.entries[0], &full.entries[1]);
+        assert_eq!(a.guid, "b");
+        assert_eq!(a.content, b.content);
+        assert_eq!(a.snippet, b.snippet);
+        assert_eq!(a.thumbnail.as_deref(), Some("https://x.test/i.png"));
+        assert_eq!(a.thumbnail, b.thumbnail);
+        assert_eq!(a.dedupe_hash, b.dedupe_hash);
     }
 }

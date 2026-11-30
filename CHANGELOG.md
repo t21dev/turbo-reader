@@ -7,6 +7,31 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- A feed can be set to always load full articles (right-click it in the
+  sidebar, then Always load full articles). For feeds that send only a title
+  and a line or two, opening one of their articles fetches the article's own
+  page, as Load full content (`f`) does, and keeps it for next time.
+  ([#7](https://github.com/t21dev/turbo-reader/issues/7))
+- Settings > Feeds > After a refresh: Update what changed (the default) or
+  Reload everything. Updating what changed means a refresh that finds nothing
+  new updates only the feed list, and a hidden window catches up when it is
+  shown. A manual refresh also no longer reloads everything twice.
+- Settings > Background > Use less memory while hidden (Windows, on by
+  default): while the window is minimised or in the tray, WebView2 is asked to
+  give back memory it is not using. Nothing is closed; the page is as you left
+  it when the window comes back.
+
+### Changed
+- Refreshing does less work. Articles already stored are recognised before
+  their HTML is cleaned, rather than cleaned and then thrown away, and feeds
+  are stored as they arrive instead of all held in memory until the last one
+  answers.
+- The feed list no longer carries every favicon each time it reloads; the
+  window keeps them and asks again only when an icon changes.
+- The article list and card grid redraw only the rows that changed, look up
+  each row's feed directly, and skip layout for rows that are off screen.
+
 ## [0.34.0] - 2026-11-28
 
 ### Added

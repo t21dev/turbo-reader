@@ -1,4 +1,5 @@
 import type { SettingsTab } from "@/components/SettingsPanel"
+import { isWindows } from "@/lib/platform"
 
 /** Where a settings search result goes: a Settings tab, or a dialog. */
 export type SettingTarget = SettingsTab | "about" | "shortcuts"
@@ -55,6 +56,7 @@ export const SETTINGS_INDEX: SettingEntry[] = [
   { label: "Muted words", place: "Home", keywords: "mute hide keywords filter", target: H, anchor: "Muted" },
   // Feeds
   { label: "Refresh interval", place: "Feeds", keywords: "check for new articles schedule automatic minutes", target: F, anchor: "Check for new articles" },
+  { label: "After a refresh", place: "Feeds", keywords: "reload update quiet cpu performance battery efficient", target: F },
   { label: "Feed order", place: "Feeds", keywords: "sort alphabetical as imported", target: F, anchor: "Order" },
   { label: "YouTube videos", place: "Feeds", keywords: "play inline browser embed video", target: F },
   { label: "Import OPML", place: "Feeds", keywords: "subscriptions migrate add feeds", target: F, anchor: "OPML" },
@@ -69,6 +71,10 @@ export const SETTINGS_INDEX: SettingEntry[] = [
   { label: "Keep running in the tray", place: "Background", keywords: "system tray minimize close background menu bar", target: B },
   { label: "Start at login", place: "Background", keywords: "startup boot autostart", target: B },
   { label: "New-article notifications", place: "Background", keywords: "alerts notify system desktop", target: B },
+  // Windows only: the setting is not shown anywhere else.
+  ...(isWindows
+    ? [{ label: "Use less memory while hidden", place: "Background", keywords: "ram performance tray minimise minimize efficient", target: B }]
+    : []),
   // AI agents
   { label: "Let AI agents connect", place: "AI agents", keywords: "mcp server claude codex cursor enable", target: G, anchor: "Allow AI agents to connect" },
   { label: "Agent server port", place: "AI agents", keywords: "mcp port http", target: G, anchor: "Port" },

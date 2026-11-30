@@ -28,7 +28,7 @@ fn serve(identifier: &str, allow_write: bool) -> Result<(), String> {
     std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
     let conn = db::open(&dir.join("turbo-reader.db")).map_err(|e| e.to_string())?;
     let state: &'static AppState = Box::leak(Box::new(AppState {
-        db: Mutex::new(conn),
+        db: std::sync::Arc::new(Mutex::new(conn)),
         http: feed::client().map_err(|e| e.to_string())?,
         fetching: tokio::sync::Mutex::new(()),
         background: background::Live::default(),

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react"
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { EyeOff, Star } from "lucide-react"
 import type { ItemSummary, Source } from "@/lib/api"
 import { MarkAllMenu, ViewControls } from "@/components/ArticleList"
@@ -50,6 +50,98 @@ function Cover({ item }: { item: ItemSummary }) {
   )
 }
 
+/** One card. Memoised: marking an article read redraws that card alone. */
+const Card = memo(function Card({
+  it,
+  index: i,
+  source,
+  onSelect,
+  onStar,
+  onHide,
+}: {
+  it: ItemSummary
+  index: number
+  source: Source | undefined
+  onSelect: (item: ItemSummary) => void
+  onStar: (item: ItemSummary) => void
+  onHide: (item: ItemSummary) => void
+}) {
+  return (
+    <article
+      onClick={() => onSelect(it)}
+      // Cards near the top of a fresh list rise in; the rest appear
+      // already settled, so scrolling never chases a running animation.
+      className={cn(
+        "card-tile group relative flex cursor-pointer flex-col overflow-hidden rounded-xl",
+        "border border-border bg-card shadow-card",
+        "transition-[border-color] duration-200 ease-out hover:border-subtle/50",
+        it.read && "opacity-[0.72]",
+        i < 18 && "animate-card",
+      )}
+      style={i < 18 ? { animationDelay: `${Math.min(i, 12) * 18}ms` } : undefined}
+    >
+      <Cover item={it} />
+
+      <div className="flex min-h-0 flex-1 flex-col p-(--card-inset)">
+        <div className="flex items-center gap-1.5 text-[11px] text-subtle">
+          {source ? (
+            <FeedIcon source={source} size={13} />
+          ) : (
+            !it.read && <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-system" />
+          )}
+          <span className="truncate">{it.sourceName}</span>
+          <span aria-hidden>·</span>
+          <span className="tabular shrink-0">{relativeTime(it.published)}</span>
+          <div className="flex-1" />
+          <button
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation()
+              onHide(it)
+            }}
+            title="Hide article"
+            className="shrink-0 opacity-0 transition-opacity duration-150 hover:text-foreground group-hover:opacity-70"
+          >
+            <EyeOff size={12} />
+          </button>
+          <button
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation()
+              onStar(it)
+            }}
+            title={it.starred ? "Unstar" : "Star"}
+            className={cn(
+              "shrink-0 transition-opacity duration-150 hover:opacity-100 focus-visible:opacity-100",
+              it.starred ? "opacity-100" : "opacity-0 group-hover:opacity-70",
+            )}
+          >
+            <Star
+              size={12}
+              className={it.starred ? "fill-starred text-starred" : undefined}
+            />
+          </button>
+        </div>
+
+        <h3
+          className={cn(
+            "mt-2 line-clamp-3 text-[13.5px] leading-snug tracking-tight",
+            it.read ? "font-normal text-muted-foreground" : "font-semibold text-foreground",
+          )}
+        >
+          {it.title}
+        </h3>
+
+        {!it.thumbnail && it.snippet && (
+          <p className="snippet mt-2 line-clamp-4 text-[12px] leading-relaxed text-subtle">
+            {it.snippet}
+          </p>
+        )}
+      </div>
+    </article>
+  )
+})
+
 export function CardGrid({
   items,
   sources,
@@ -69,6 +161,15 @@ export function CardGrid({
     scroller.current?.scrollTo({ top: 0 })
   }, [scopeKey])
 
+  // One lookup per card instead of a scan of every feed per card.
+  const sourceById = useMemo(() => new Map(sources.map((s) => [s.id, s])), [sources])
+  // Stable handlers for the memoised cards; they always call the latest props.
+  const latest = useRef({ onSelect, onStar, onHide })
+  latest.current = { onSelect, onStar, onHide }
+  const select = useCallback((it: ItemSummary) => latest.current.onSelect(it), [])
+  const star = useCallback((it: ItemSummary) => latest.current.onStar(it), [])
+  const hideItem = useCallback((it: ItemSummary) => latest.current.onHide(it), [])
+
   return (
     <section ref={scroller} className="min-h-0 flex-1 overflow-y-auto bg-background">
       <div className="flex items-center justify-between gap-3 px-(--card-pad) pt-(--card-pad)">
@@ -84,84 +185,17 @@ export function CardGrid({
         className="grid gap-(--card-gap) px-(--card-pad) pb-(--card-pad) pt-3"
         style={{ gridTemplateColumns: "repeat(auto-fill, minmax(var(--card-min), 1fr))" }}
       >
-        {items.map((it, i) => {
-          const source = sources.find((s) => s.id === it.sourceId)
-          return (
-            <article
-              key={it.id}
-              onClick={() => onSelect(it)}
-              // Cards near the top of a fresh list rise in; the rest appear
-              // already settled, so scrolling never chases a running animation.
-              className={cn(
-                "group relative flex cursor-pointer flex-col overflow-hidden rounded-xl",
-                "border border-border bg-card shadow-card",
-                "transition-[border-color] duration-200 ease-out hover:border-subtle/50",
-                it.read && "opacity-[0.72]",
-                i < 18 && "animate-card",
-              )}
-              style={i < 18 ? { animationDelay: `${Math.min(i, 12) * 18}ms` } : undefined}
-            >
-              <Cover item={it} />
-
-              <div className="flex min-h-0 flex-1 flex-col p-(--card-inset)">
-                <div className="flex items-center gap-1.5 text-[11px] text-subtle">
-                  {source ? (
-                    <FeedIcon source={source} size={13} />
-                  ) : (
-                    !it.read && <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-system" />
-                  )}
-                  <span className="truncate">{it.sourceName}</span>
-                  <span aria-hidden>·</span>
-                  <span className="tabular shrink-0">{relativeTime(it.published)}</span>
-                  <div className="flex-1" />
-                  <button
-                    type="button"
-                    onClick={(e) => {
-                      e.stopPropagation()
-                      onHide(it)
-                    }}
-                    title="Hide article"
-                    className="shrink-0 opacity-0 transition-opacity duration-150 hover:text-foreground group-hover:opacity-70"
-                  >
-                    <EyeOff size={12} />
-                  </button>
-                  <button
-                    type="button"
-                    onClick={(e) => {
-                      e.stopPropagation()
-                      onStar(it)
-                    }}
-                    title={it.starred ? "Unstar" : "Star"}
-                    className={cn(
-                      "shrink-0 transition-opacity duration-150 hover:opacity-100 focus-visible:opacity-100",
-                      it.starred ? "opacity-100" : "opacity-0 group-hover:opacity-70",
-                    )}
-                  >
-                    <Star
-                      size={12}
-                      className={it.starred ? "fill-starred text-starred" : undefined}
-                    />
-                  </button>
-                </div>
-
-                <h3
-                  className={cn(
-                    "mt-2 line-clamp-3 text-[13.5px] leading-snug tracking-tight",
-                    it.read ? "font-normal text-muted-foreground" : "font-semibold text-foreground",
-                  )}
-                >
-                  {it.title}
-                </h3>
-
-                {!it.thumbnail && it.snippet && (
-                  <p className="snippet mt-2 line-clamp-4 text-[12px] leading-relaxed text-subtle">
-                    {it.snippet}
-                  </p>
-                )}
-              </div>
-            </article>
-          )
-        })}
+        {items.map((it, i) => (
+          <Card
+            key={it.id}
+            it={it}
+            index={i}
+            source={sourceById.get(it.sourceId)}
+            onSelect={select}
+            onStar={star}
+            onHide={hideItem}
+          />
+        ))}
       </div>
 
       {!loading && items.length === 0 && (

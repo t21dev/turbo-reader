@@ -709,6 +709,22 @@ export function SettingsPanel({
             </p>
           </Field>
 
+          <Field label="After a refresh">
+            <Segmented
+              value={prefs.quietRefresh ? "changed" : "all"}
+              onChange={(v) => onPrefs({ ...prefs, quietRefresh: v === "changed" })}
+              options={[
+                { value: "changed", label: "Update what changed" },
+                { value: "all", label: "Reload everything" },
+              ]}
+            />
+            <p className="mt-1.5 text-[11px] leading-relaxed text-subtle">
+              {prefs.quietRefresh
+                ? "A refresh with nothing new updates the feed list only, and a hidden window catches up when it is shown. Uses less CPU."
+                : "Every refresh reloads the feed list, the articles and home, even with nothing new."}
+            </p>
+          </Field>
+
           <Field label="Order">
             <Segmented
               value={prefs.feedSort}

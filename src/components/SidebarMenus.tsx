@@ -1,5 +1,6 @@
 import {
   Check,
+  Download,
   ExternalLink,
   FolderPlus,
   Link2,
@@ -28,6 +29,7 @@ export type SidebarActions = {
   renameSource: (s: Source) => void
   moveSource: (s: Source, groupId: number | null) => void
   setKeepLimit: (s: Source, limit: number) => void
+  toggleFullContent: (s: Source) => void
   togglePin: (s: Source) => void
   deleteSource: (s: Source) => void
   renameGroup: (g: Group) => void
@@ -132,6 +134,14 @@ export function SidebarContextMenu({
                 />
               ))}
             </MenuGroup>
+
+            <MenuItem
+              icon={<Download size={13} />}
+              onClick={run(() => actions.toggleFullContent(s))}
+              checked={s.fullContent}
+            >
+              Always load full articles
+            </MenuItem>
 
             <MenuSeparator />
 

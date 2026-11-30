@@ -10,7 +10,7 @@ use anyhow::Result;
 use rusqlite::{Connection, OptionalExtension};
 use std::path::Path;
 
-pub const SCHEMA_VERSION: i32 = 6;
+pub const SCHEMA_VERSION: i32 = 7;
 
 pub fn open(path: &Path) -> Result<Connection> {
     if let Some(dir) = path.parent() {
@@ -59,6 +59,11 @@ fn migrate(conn: &Connection) -> Result<()> {
     }
     if current < 6 {
         conn.execute_batch(SCHEMA_V6)?;
+    }
+    if current < 7 {
+        // Feeds that only send a teaser: load the article's own page when one
+        // of theirs is opened, as if `f` had been pressed. Issue #7.
+        add_column(conn, "sources", "full_content", "INTEGER NOT NULL DEFAULT 0");
     }
     conn.pragma_update(None, "user_version", SCHEMA_VERSION)?;
     Ok(())
@@ -312,6 +317,23 @@ mod setting_tests {
 #[cfg(test)]
 mod index_tests {
     use super::*;
+
+    /// Version 7 adds a per-feed "always load full articles", off for every
+    /// feed already there.
+    #[test]
+    fn feeds_load_full_articles_only_when_asked() {
+        let c = Connection::open_in_memory().unwrap();
+        migrate(&c).unwrap();
+        c.execute("INSERT INTO sources(url, name) VALUES('https://x.test/f', 'F')", [])
+            .unwrap();
+        let on: i64 = c
+            .query_row("SELECT full_content FROM sources", [], |r| r.get(0))
+            .unwrap();
+        assert_eq!(on, 0);
+        // Running the migration again is harmless.
+        c.pragma_update(None, "user_version", 6).unwrap();
+        migrate(&c).unwrap();
+    }
 
     /// The sidebar asks for every feed's unread count at once. That has to be
     /// an index lookup per feed, not a walk over every article per feed.

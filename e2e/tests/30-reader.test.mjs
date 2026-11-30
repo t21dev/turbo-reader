@@ -13,7 +13,7 @@ const shot = (name, fn) => withShot(() => ctx, `reader-${name}`, fn)
 
 before(async () => {
   ctx = await launch()
-  for (const p of ["/teaser.xml", "/rss.xml", "/youtube.xml", "/hostile.xml", "/media.xml", "/blocked.xml"]) {
+  for (const p of ["/teaser.xml", "/rss.xml", "/youtube.xml", "/hostile.xml", "/media.xml", "/blocked.xml", "/teaser-auto.xml"]) {
     await ctx.s.invoke("add_source", { url: ctx.url(p), groupId: null })
   }
   await ctx.reloadUi()
@@ -43,6 +43,24 @@ test("C1 load full content replaces a teaser with the article", shot("C1", async
   const saved = await ctx.s.invoke("get_item", { id })
   assert.ok(saved.content.includes("FULL-BODY-MARKER"), "and saved, so it is there next time")
   assert.ok(!saved.content.includes("footer link"), "without the page furniture")
+}))
+
+test("C1b a feed set to always load full articles loads them on open", shot("C1b", async () => {
+  const src = (await ctx.s.invoke("list_sources")).find((x) => x.name === "Fixture Auto Full")
+  assert.equal(src.full_content, false, "off by default")
+  await ctx.s.invoke("update_source", { id: src.id, name: null, keepLimit: null, fullContent: true })
+  await ctx.reloadUi()
+  await ctx.leaveHome()
+  await ctx.view("list")
+  await (await ctx.railOrFail("All articles")).click()
+  await sleep(300)
+  await ctx.open("A teaser that loads itself")
+  await ctx.s.waitFor(async () => (await body()).includes("FULL-BODY-MARKER"), "the full body without pressing f")
+  assert.equal(await toast(), null, "no toast for an automatic load")
+  const id = (await ctx.items()).find((x) => x.title === "A teaser that loads itself").id
+  const saved = await ctx.s.invoke("get_item", { id })
+  assert.ok(saved.content.includes("FULL-BODY-MARKER"), "saved")
+  assert.equal(saved.load_full, false, "and not fetched again next time")
 }))
 
 test("C2 load full content says so when there is nothing better", shot("C2", async () => {

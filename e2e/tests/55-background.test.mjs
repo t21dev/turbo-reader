@@ -20,7 +20,9 @@ const visible = () => ctx.s.invoke("plugin:window|is_visible", { label: "main" }
 
 test("K1 everything is off by default, and the welcome screen offers it", shot("K1", async () => {
   const prefs = await ctx.s.invoke("get_background")
-  assert.deepEqual(prefs, { closeToTray: false, notify: "off" })
+  // Less memory while hidden is the one thing on from the start: it has no
+  // visible effect (see 68-efficiency).
+  assert.deepEqual(prefs, { closeToTray: false, notify: "off", lowMemoryHidden: true })
   // the third welcome step
   for (let i = 0; i < 2; i++) {
     await ctx.s.waitFor(
@@ -59,5 +61,5 @@ test("K3 notifications can be chosen, and the tray switched off again", shot("K3
   // the choice survives a reload, read back from the backend
   await ctx.reloadUi()
   const prefs = await ctx.s.invoke("get_background")
-  assert.deepEqual(prefs, { closeToTray: false, notify: "pinned" })
+  assert.deepEqual(prefs, { closeToTray: false, notify: "pinned", lowMemoryHidden: true })
 }))

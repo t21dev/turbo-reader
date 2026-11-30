@@ -77,6 +77,13 @@ export function Reader({
     if (/^(https?:|mailto:)/i.test(anchor.href)) void openUrl(anchor.href)
   }
   const [qr, setQr] = useState<string | null>(null)
+  // The article on screen now, so a fetch that finishes after the reader has
+  // moved on does not put its toast or spinner on the next one.
+  const shown = useRef<number | null>(null)
+  shown.current = item?.id ?? null
+  // Articles already fetched automatically this session: a page that has no
+  // fuller article is tried once, not on every visit.
+  const autoTried = useRef(new Set<number>())
 
   // A new article always starts at the top, and the old one's toast goes away.
   useEffect(() => {
@@ -85,7 +92,16 @@ export function Reader({
     setNoteLeaving(false)
     setQr(null)
     setLightbox(null)
+    setLoadingFull(false)
   }, [item?.id])
+
+  // Feeds set to "Always load full articles" fetch the page on open. Issue #7.
+  useEffect(() => {
+    if (!item?.loadFull || !item.link || autoTried.current.has(item.id)) return
+    autoTried.current.add(item.id)
+    void loadFull(true)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [item?.id, item?.loadFull])
 
   // The toast fades out on its own rather than blinking away at 2.6s.
   useEffect(() => {
@@ -146,17 +162,20 @@ export function Reader({
     }
   }
 
-  async function loadFull() {
+  /** `auto`: opened from a feed that always loads full articles. The article
+      simply arrives, so success needs no toast; a failure still says why. */
+  async function loadFull(auto = false) {
     if (!item) return
+    const id = item.id
     setLoadingFull(true)
     try {
-      const html = await api.loadFullContent(item.id)
-      onContentLoaded(item.id, html)
-      setNote("Full article loaded")
+      const html = await api.loadFullContent(id)
+      onContentLoaded(id, html)
+      if (!auto && shown.current === id) setNote("Full article loaded")
     } catch (err) {
-      setNote(String(err), true)
+      if (shown.current === id) setNote(String(err), true)
     } finally {
-      setLoadingFull(false)
+      if (shown.current === id) setLoadingFull(false)
     }
   }
 
@@ -239,7 +258,7 @@ export function Reader({
 
         <ToolButton
           label="Load full content (f)"
-          onClick={loadFull}
+          onClick={() => void loadFull()}
           disabled={loadingFull || !item.link}
         >
           {loadingFull ? (

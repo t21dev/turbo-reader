@@ -20,6 +20,8 @@ export type Source = {
   lastError: string | null
   keepLimit: number
   pinned: boolean
+  /** Load each article's own page when it is opened. Issue #7. */
+  fullContent: boolean
 }
 
 export type ItemSummary = {
@@ -46,7 +48,12 @@ export type ItemFull = {
   content: string
   read: boolean
   starred: boolean
+  /** Its feed asks for full articles and this one is not loaded yet. */
+  loadFull: boolean
 }
+
+/** What listSources(false) puts in place of a favicon stored inline. */
+export const INLINE_ICON = "inline:"
 
 /** The MCP server for AI agents. Off by default. */
 export type McpConfig = { enabled: boolean; port: number; lan: boolean }
@@ -104,6 +111,9 @@ export type BackgroundPrefs = {
   closeToTray: boolean
   /** New-article notifications after background refreshes. */
   notify: "off" | "all" | "pinned"
+  /** Ask the webview to use less memory while the window is hidden or
+      minimised. Windows only; on by default. */
+  lowMemoryHidden: boolean
 }
 
 export type UpdateCheck = {
@@ -215,16 +225,22 @@ export const api = {
   setGroupExpanded: (id: number, expanded: boolean) =>
     call<void>("set_group_expanded", { id, expanded }),
 
-  listSources: () => call<Source[]>("list_sources"),
+  /** Every feed. With `inlineIcons: false`, a favicon stored inline comes
+      back as INLINE_ICON and the window fills it from sourceIcons. */
+  listSources: (inlineIcons = true) => call<Source[]>("list_sources", { inlineIcons }),
+  /** The favicons stored inline, by feed id. */
+  sourceIcons: () => invoke<[number, string][]>("source_icons"),
   addSource: (url: string, groupId?: number | null) =>
     call<number>("add_source", { url, groupId: groupId ?? null }),
   deleteSource: (id: number) => call<void>("delete_source", { id }),
-  /** Rename a feed or change its retention. Moving is moveSource. */
-  updateSource: (id: number, patch: { name?: string; keepLimit?: number }) =>
+  /** Rename a feed, change its retention, or have it load full articles.
+      Moving is moveSource. */
+  updateSource: (id: number, patch: { name?: string; keepLimit?: number; fullContent?: boolean }) =>
     call<void>("update_source", {
       id,
       name: patch.name ?? null,
       keepLimit: patch.keepLimit ?? null,
+      fullContent: patch.fullContent ?? null,
     }),
   /** Put a feed in a folder, or take it out of one with null. */
   moveSource: (id: number, groupId: number | null) =>

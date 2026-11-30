@@ -156,7 +156,7 @@ fn geolocation_cannot_survive_sanitising() {
 - Newest-first or oldest-first ordering
 - Full-text search across every article, backed by SQLite FTS5, matching as you type
 - Search everything from the title bar or `Ctrl` `K`: feeds, folders and articles in one box
-- Load full content for feeds that only publish a teaser
+- Load full content for feeds that only publish a teaser, by hand or every time for a feed set to always load full articles
 - Reading mode on `z`: the article alone, with the sidebar and list out of the way
 - Copy link, save as Markdown, save as PDF, QR code to a phone
 - Hide an article, or mark all as read from 1, 3 or 7 days back

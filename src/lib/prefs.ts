@@ -8,6 +8,10 @@ export type AppPrefs = {
   youtubeInline: boolean
   /** Ask GitHub for a newer release at launch. */
   updateCheck: boolean
+  /** After a refresh that brings nothing new, update the feed list only, and
+      while the window is hidden, wait until it is shown. Off reloads every
+      list after every refresh, as before. */
+  quietRefresh: boolean
 }
 
 export const REFRESH_CHOICES = [0, 15, 30, 60, 180] as const
@@ -17,6 +21,7 @@ export const PREF_DEFAULTS: AppPrefs = {
   feedSort: "manual",
   youtubeInline: false,
   updateCheck: true,
+  quietRefresh: true,
 }
 
 const KEY = "turbo-prefs"
@@ -33,6 +38,7 @@ export function readPrefs(): AppPrefs {
       feedSort: o.feedSort === "alpha" ? "alpha" : "manual",
       youtubeInline: o.youtubeInline === true,
       updateCheck: o.updateCheck !== false,
+      quietRefresh: o.quietRefresh !== false,
     }
   } catch {
     return PREF_DEFAULTS

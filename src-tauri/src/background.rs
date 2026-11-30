@@ -17,6 +17,7 @@ use tauri::{AppHandle, Manager, State};
 const TRAY_ID: &str = "turbo-reader";
 const KEY_TRAY: &str = "bg_close_to_tray";
 const KEY_NOTIFY: &str = "bg_notify";
+const KEY_LOW_MEMORY: &str = "bg_low_memory_hidden";
 /// Passed by the autostart entry, so a launch at login starts in the tray.
 pub const HIDDEN_ARG: &str = "--hidden";
 
@@ -60,6 +61,14 @@ pub struct Prefs {
     pub close_to_tray: bool,
     /// System notifications when a background refresh brings new articles.
     pub notify: Notify,
+    /// Ask the webview to use less memory while the window is hidden or
+    /// minimised. On unless switched off. See `memory.rs`.
+    #[serde(default = "yes")]
+    pub low_memory_hidden: bool,
+}
+
+fn yes() -> bool {
+    true
 }
 
 /// The live copy of the preferences, read on every window close and refresh
@@ -68,6 +77,7 @@ pub struct Prefs {
 pub struct Live {
     close_to_tray: AtomicBool,
     notify: AtomicU8,
+    low_memory_hidden: AtomicBool,
     /// Whether this launch started in the tray (from login).
     started_hidden: AtomicBool,
 }
@@ -79,9 +89,14 @@ impl Live {
     pub fn notify(&self) -> Notify {
         Notify::from_u8(self.notify.load(Ordering::Relaxed))
     }
+    pub fn low_memory_hidden(&self) -> bool {
+        self.low_memory_hidden.load(Ordering::Relaxed)
+    }
     fn set(&self, prefs: Prefs) {
         self.close_to_tray
             .store(prefs.close_to_tray, Ordering::Relaxed);
+        self.low_memory_hidden
+            .store(prefs.low_memory_hidden, Ordering::Relaxed);
         self.notify.store(prefs.notify.as_u8(), Ordering::Relaxed);
     }
 }
@@ -94,6 +109,7 @@ pub fn load(conn: &Connection) -> Prefs {
                 .as_deref()
                 .unwrap_or("off"),
         ),
+        low_memory_hidden: db::get_setting_str(conn, KEY_LOW_MEMORY).as_deref() != Some("false"),
     }
 }
 
@@ -114,11 +130,15 @@ pub fn init(app: &AppHandle, conn: &Connection) {
             .background
             .started_hidden
             .store(hidden, Ordering::Relaxed);
+        if hidden {
+            crate::memory::set_low(app, true);
+        }
     }
 }
 
 /// Show the main window and bring it forward.
 pub fn show_window(app: &AppHandle) {
+    crate::memory::set_low(app, false);
     if let Some(window) = app.get_webview_window("main") {
         let _ = window.unminimize();
         let _ = window.show();
@@ -189,6 +209,7 @@ pub fn get_background(state: State<AppState>) -> Prefs {
     Prefs {
         close_to_tray: state.background.close_to_tray(),
         notify: state.background.notify(),
+        low_memory_hidden: state.background.low_memory_hidden(),
     }
 }
 
@@ -210,8 +231,18 @@ pub fn set_background(
         db::set_setting(&conn, KEY_TRAY, &format!("\"{}\"", prefs.close_to_tray))
             .map_err(|e| e.to_string())?;
         db::set_setting(&conn, KEY_NOTIFY, &format!("\"{notify}\"")).map_err(|e| e.to_string())?;
+        db::set_setting(
+            &conn,
+            KEY_LOW_MEMORY,
+            &format!("\"{}\"", prefs.low_memory_hidden),
+        )
+        .map_err(|e| e.to_string())?;
     }
     state.background.set(prefs);
+    // Switched off while hidden: back to normal now, not on the next show.
+    if !prefs.low_memory_hidden {
+        crate::memory::set_low(&app, false);
+    }
     if prefs.close_to_tray {
         show_tray(&app).map_err(|e| e.to_string())?;
     } else {

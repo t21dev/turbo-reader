@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react"
-import { ChevronRight } from "lucide-react"
+import { Check, ChevronRight } from "lucide-react"
 import { motionOff } from "@/lib/presence"
 import { cn } from "@/lib/utils"
 
@@ -136,6 +136,7 @@ export function MenuItem({
   danger,
   disabled,
   hint,
+  checked,
 }: {
   icon?: ReactNode
   children: ReactNode
@@ -143,11 +144,14 @@ export function MenuItem({
   danger?: boolean
   disabled?: boolean
   hint?: string
+  /** An on/off option: a check at the end while it is on. */
+  checked?: boolean
 }) {
   return (
     <button
       type="button"
-      role="menuitem"
+      role={checked === undefined ? "menuitem" : "menuitemcheckbox"}
+      aria-checked={checked}
       disabled={disabled}
       onClick={onClick}
       className={cn(
@@ -161,6 +165,7 @@ export function MenuItem({
       {icon && <span className="grid w-4 shrink-0 place-items-center">{icon}</span>}
       <span className="min-w-0 flex-1 truncate">{children}</span>
       {hint && <span className="tabular shrink-0 text-[10.5px] text-subtle">{hint}</span>}
+      {checked && <Check size={12} className="shrink-0 text-system" />}
     </button>
   )
 }

@@ -15,6 +15,7 @@ mod discover;
 mod feed;
 mod home;
 mod markdown;
+mod memory;
 mod notifications;
 mod opml;
 pub(crate) mod package;
@@ -162,7 +163,7 @@ pub fn run() {
 
             let http = feed::client()?;
             app.manage(AppState {
-                db: Mutex::new(conn),
+                db: Arc::new(Mutex::new(conn)),
                 http,
                 fetching: tokio::sync::Mutex::new(()),
                 background: background::Live::default(),
@@ -187,6 +188,11 @@ pub fn run() {
 
             move |window, event| {
                 match event {
+                    WindowEvent::Resized(_) => memory::follow(window),
+                    WindowEvent::Focused(true) => memory::set_low(window.app_handle(), false),
+                    _ => {}
+                }
+                match event {
                     WindowEvent::Moved(_) | WindowEvent::Resized(_) => {}
                     // Closing saves at once, so a position held for less than
                     // the debounce still survives quitting.
@@ -201,6 +207,7 @@ pub fn run() {
                         if tray {
                             api.prevent_close();
                             let _ = window.hide();
+                            memory::set_low(window.app_handle(), true);
                         }
                         return;
                     }
@@ -261,6 +268,7 @@ pub fn run() {
             commands::delete_group,
             commands::set_group_expanded,
             commands::list_sources,
+            commands::source_icons,
             commands::add_source,
             commands::delete_source,
             commands::update_source,

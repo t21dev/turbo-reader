@@ -8,7 +8,9 @@ use std::sync::Mutex;
 use tauri::{Manager, State};
 
 pub struct AppState {
-    pub db: Mutex<Connection>,
+    /// Shared with the refresh's fetch tasks, which ask it which entries are
+    /// stored already. Everything else reaches it through `state.db.lock()`.
+    pub db: std::sync::Arc<Mutex<Connection>>,
     pub http: reqwest::Client,
     /// Held for the length of a refresh, so the background schedule and a
     /// manual refresh never fetch every feed twice at the same time.
@@ -47,6 +49,8 @@ pub struct Source {
     pub last_error: Option<String>,
     pub keep_limit: i64,
     pub pinned: bool,
+    /// Load each article's own page when it is opened. Issue #7.
+    pub full_content: bool,
 }
 
 #[derive(Serialize)]
@@ -76,6 +80,9 @@ pub struct ItemFull {
     pub content: String,
     pub read: bool,
     pub starred: bool,
+    /// Its feed asks for the full article and it has not been loaded yet, so
+    /// the reader should fetch it on open.
+    pub load_full: bool,
 }
 
 #[derive(Deserialize, Default)]
@@ -193,19 +200,35 @@ fn order_by(conn: &Connection) -> &'static str {
     }
 }
 
+/// Stands in for a favicon stored inline (a `data:` URL) when the list is
+/// asked for without them. The window keeps those from `source_icons`.
+pub const INLINE_ICON: &str = "inline:";
+
+/// Every feed, for the sidebar. The window reloads this after every refresh
+/// and every change to the tree, so `inline_icons: false` leaves the stored
+/// favicons out: they are most of the list's bytes and almost never change.
+/// Agents and older callers get them, as before.
 #[tauri::command]
-pub fn list_sources(state: State<AppState>) -> Result<Vec<Source>, String> {
+pub fn list_sources(
+    state: State<AppState>,
+    inline_icons: Option<bool>,
+) -> Result<Vec<Source>, String> {
     let conn = state.db.lock().map_err(e)?;
+    let icon = if inline_icons.unwrap_or(true) {
+        "s.icon_url".to_string()
+    } else {
+        format!("CASE WHEN s.icon_url LIKE 'data:%' THEN '{INLINE_ICON}' ELSE s.icon_url END")
+    };
     let mut stmt = conn
         .prepare(&format!(
-            "SELECT s.id, s.url, s.name, s.site_url, s.icon_url, s.group_id,
+            "SELECT s.id, s.url, s.name, s.site_url, {icon}, s.group_id,
                         (SELECT COUNT(*) FROM items i
                           WHERE i.source_id = s.id AND i.read = 0 AND i.hidden = 0),
-                        s.last_fetched, s.last_error, s.keep_limit, s.pinned
+                        s.last_fetched, s.last_error, s.keep_limit, s.pinned, s.full_content
                    FROM sources s
                   WHERE s.hidden = 0
-                  ORDER BY {}",
-            order_by(&conn)
+                  ORDER BY {order}",
+            order = order_by(&conn)
         ))
         .map_err(e)?;
     let rows = stmt
@@ -222,8 +245,25 @@ pub fn list_sources(state: State<AppState>) -> Result<Vec<Source>, String> {
                 last_error: r.get(8)?,
                 keep_limit: r.get(9)?,
                 pinned: r.get::<_, i64>(10)? != 0,
+                full_content: r.get::<_, i64>(11)? != 0,
             })
         })
+        .map_err(e)?
+        .collect::<Result<Vec<_>, _>>()
+        .map_err(e)?;
+    Ok(rows)
+}
+
+/// The favicons stored inline, by feed: what `list_sources` leaves out when
+/// asked to. Fetched once, and again when icons change.
+#[tauri::command]
+pub fn source_icons(state: State<AppState>) -> Result<Vec<(i64, String)>, String> {
+    let conn = state.db.lock().map_err(e)?;
+    let mut stmt = conn
+        .prepare("SELECT id, icon_url FROM sources WHERE hidden = 0 AND icon_url LIKE 'data:%'")
+        .map_err(e)?;
+    let rows = stmt
+        .query_map([], |r| Ok((r.get(0)?, r.get(1)?)))
         .map_err(e)?
         .collect::<Result<Vec<_>, _>>()
         .map_err(e)?;
@@ -330,8 +370,16 @@ pub fn update_source(
     id: i64,
     name: Option<String>,
     keep_limit: Option<i64>,
+    full_content: Option<bool>,
 ) -> Result<(), String> {
     let conn = state.db.lock().map_err(e)?;
+    if let Some(f) = full_content {
+        conn.execute(
+            "UPDATE sources SET full_content = ?2 WHERE id = ?1",
+            params![id, i64::from(f)],
+        )
+        .map_err(e)?;
+    }
     if let Some(n) = name {
         conn.execute("UPDATE sources SET name = ?2 WHERE id = ?1", params![id, n])
             .map_err(e)?;
@@ -602,10 +650,11 @@ pub async fn refresh_sources(state: &AppState, only: Option<i64>) -> Result<Fetc
         rows
     };
 
-    let http = state.http.clone();
     // Bounded concurrency: polling 40 feeds at once is what makes this feel
     // instant, but unbounded would hammer the network and the connection pool.
-    let results = futures_lite_join(targets, http).await;
+    // Results stream back as each feed finishes and are stored straight away,
+    // so a refresh holds a handful of parsed feeds in memory, not all of them.
+    let (mut rx, handles) = spawn_fetches(targets, state.http.clone(), state.db.clone());
 
     let mut report = FetchReport {
         sources: 0,
@@ -614,14 +663,24 @@ pub async fn refresh_sources(state: &AppState, only: Option<i64>) -> Result<Fetc
         errors: vec![],
         elapsed_ms: 0,
     };
-    // The guard lives in its own scope. A MutexGuard is not Send, so leaving it
-    // alive across the favicon .await below would make the whole future !Send.
-    {
+    // Errors are kept with the feed's place in the list, so the report reads
+    // in the same order whichever feed answered first.
+    let mut errors: Vec<(usize, String, String)> = Vec::new();
+    while let Some(first) = rx.recv().await {
+        // Whatever else has already arrived goes in the same transaction: a
+        // commit per article is most of the cost of storing thousands of them.
+        let mut batch = vec![first];
+        while batch.len() < STORE_BATCH {
+            match rx.try_recv() {
+                Ok(next) => batch.push(next),
+                Err(_) => break,
+            }
+        }
+        // The guard lives in its own scope. A MutexGuard is not Send, so it
+        // must be gone before the next .await.
         let conn = state.db.lock().map_err(e)?;
-        // One transaction for the lot: a commit per article is most of the
-        // cost of storing thousands of them.
         let tx = conn.unchecked_transaction().map_err(e)?;
-        for (id, url, res) in results {
+        for (idx, id, url, res) in batch {
             report.sources += 1;
             match res {
                 Ok(outcome) => {
@@ -637,7 +696,7 @@ pub async fn refresh_sources(state: &AppState, only: Option<i64>) -> Result<Fetc
                     }
                     match insert_entries(&conn, id, &outcome) {
                         Ok(n) => report.new_items += n,
-                        Err(err) => report.errors.push((url, err.to_string())),
+                        Err(err) => errors.push((idx, url, err.to_string())),
                     }
                 }
                 Err(err) => {
@@ -646,16 +705,27 @@ pub async fn refresh_sources(state: &AppState, only: Option<i64>) -> Result<Fetc
                         "UPDATE sources SET last_error = ?2, last_fetched = ?3 WHERE id = ?1",
                         params![id, msg, chrono::Utc::now().timestamp()],
                     );
-                    report.errors.push((url, msg));
+                    errors.push((idx, url, msg));
                 }
             }
         }
         tx.commit().map_err(e)?;
-        // A big refresh leaves a big write-ahead log. Fold it into the
-        // database now, while nothing else is writing, so it shrinks back.
-        if report.new_items > 1000 {
-            let _ = conn.execute_batch("PRAGMA wal_checkpoint(TRUNCATE);");
+    }
+    // A task that panicked never sent its result.
+    for (idx, h) in handles.into_iter().enumerate() {
+        if let Err(join_err) = h.await {
+            report.sources += 1;
+            errors.push((idx, String::new(), format!("task: {join_err}")));
         }
+    }
+    errors.sort_by_key(|(idx, ..)| *idx);
+    report.errors = errors.into_iter().map(|(_, url, msg)| (url, msg)).collect();
+
+    // A big refresh leaves a big write-ahead log. Fold it into the database
+    // now, while nothing else is writing, so it shrinks back.
+    if report.new_items > 1000 {
+        let conn = state.db.lock().map_err(e)?;
+        let _ = conn.execute_batch("PRAGMA wal_checkpoint(TRUNCATE);");
     }
 
     report.elapsed_ms = started.elapsed().as_millis();
@@ -739,33 +809,64 @@ async fn fetch_icons(targets: Vec<(i64, String)>, http: reqwest::Client) -> Vec<
     out
 }
 
-/// Fetch every target with a concurrency cap, preserving which source each
-/// result belongs to.
-async fn futures_lite_join(
+/// How many fetched feeds are stored in one transaction, at most.
+const STORE_BATCH: usize = 32;
+
+type Fetched = (usize, i64, String, Result<feed::FetchOutcome>);
+
+/// Fetch every target with a concurrency cap, sending each result back as it
+/// lands along with which source it belongs to and its place in the list.
+///
+/// A task keeps its permit until the result is taken off the channel, so at
+/// most the cap plus the channel's room is ever parsed and waiting.
+fn spawn_fetches(
     targets: Vec<(i64, String, Option<String>, Option<String>)>,
     http: reqwest::Client,
-) -> Vec<(i64, String, Result<feed::FetchOutcome>)> {
+    db: std::sync::Arc<Mutex<Connection>>,
+) -> (
+    tokio::sync::mpsc::Receiver<Fetched>,
+    Vec<tokio::task::JoinHandle<()>>,
+) {
     use std::sync::Arc;
     use tokio::sync::Semaphore;
 
-    let sem = Arc::new(Semaphore::new(12));
+    const CONCURRENCY: usize = 12;
+    let sem = Arc::new(Semaphore::new(CONCURRENCY));
+    let (tx, rx) = tokio::sync::mpsc::channel(CONCURRENCY);
     let mut handles = Vec::with_capacity(targets.len());
-    for (id, url, etag, lm) in targets {
+    for (idx, (id, url, etag, lm)) in targets.into_iter().enumerate() {
         let http = http.clone();
         let sem = sem.clone();
+        let tx = tx.clone();
+        let db = db.clone();
         handles.push(tokio::spawn(async move {
             let _permit = sem.acquire().await;
-            let res = feed::fetch(&http, &url, etag.as_deref(), lm.as_deref()).await;
-            (id, url, res)
+            let known = |guids: &[String]| stored_guids(&db, id, guids);
+            let res = feed::fetch(&http, &url, etag.as_deref(), lm.as_deref(), known).await;
+            let _ = tx.send((idx, id, url, res)).await;
         }));
     }
-    let mut out = Vec::with_capacity(handles.len());
-    for h in handles {
-        match h.await {
-            Ok(v) => out.push(v),
-            Err(join_err) => {
-                out.push((-1, String::new(), Err(anyhow::anyhow!("task: {join_err}"))))
-            }
+    (rx, handles)
+}
+
+/// Which of `guids` this source has stored already. A failure answers "none",
+/// which costs only the sanitising the check was there to save: the insert
+/// still ignores an entry it already has.
+fn stored_guids(
+    db: &Mutex<Connection>,
+    source_id: i64,
+    guids: &[String],
+) -> std::collections::HashSet<String> {
+    let mut out = std::collections::HashSet::new();
+    let Ok(conn) = db.lock() else { return out };
+    let Ok(mut stmt) =
+        conn.prepare_cached("SELECT 1 FROM items WHERE source_id = ?1 AND guid = ?2")
+    else {
+        return out;
+    };
+    for g in guids {
+        if stmt.exists(params![source_id, g]).unwrap_or(false) {
+            out.insert(g.clone());
         }
     }
     out
@@ -894,7 +995,8 @@ pub fn get_item(state: State<AppState>, id: i64) -> Result<ItemFull, String> {
     let conn = state.db.lock().map_err(e)?;
     let item = conn
         .query_row(
-            "SELECT i.id, s.name, i.title, i.link, i.author, i.published, i.content, i.read, i.starred
+            "SELECT i.id, s.name, i.title, i.link, i.author, i.published, i.content, i.read, i.starred,
+                    s.full_content = 1 AND i.feed_content IS NULL AND i.link IS NOT NULL
                FROM items i JOIN sources s ON s.id = i.source_id
               WHERE i.id = ?1",
             params![id],
@@ -909,6 +1011,7 @@ pub fn get_item(state: State<AppState>, id: i64) -> Result<ItemFull, String> {
                     content: r.get(6)?,
                     read: r.get::<_, i64>(7)? != 0,
                     starred: r.get::<_, i64>(8)? != 0,
+                    load_full: r.get::<_, i64>(9)? != 0,
                 })
             },
         )
