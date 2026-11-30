@@ -673,7 +673,11 @@ mod tests {
             HashSet::from(["a".to_string()])
         })
         .unwrap();
-        assert_eq!(asked, vec!["a".to_string(), "b".to_string()], "asked about every guid");
+        assert_eq!(
+            asked,
+            vec!["a".to_string(), "b".to_string()],
+            "asked about every guid"
+        );
         assert_eq!(out.entries.len(), 1);
         let full = parse(TWO.as_bytes(), "https://x.test/feed", None, None).unwrap();
         assert_eq!(full.entries.len(), 2, "a plain parse keeps everything");

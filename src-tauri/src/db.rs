@@ -63,7 +63,12 @@ fn migrate(conn: &Connection) -> Result<()> {
     if current < 7 {
         // Feeds that only send a teaser: load the article's own page when one
         // of theirs is opened, as if `f` had been pressed. Issue #7.
-        add_column(conn, "sources", "full_content", "INTEGER NOT NULL DEFAULT 0");
+        add_column(
+            conn,
+            "sources",
+            "full_content",
+            "INTEGER NOT NULL DEFAULT 0",
+        );
     }
     conn.pragma_update(None, "user_version", SCHEMA_VERSION)?;
     Ok(())
@@ -324,8 +329,11 @@ mod index_tests {
     fn feeds_load_full_articles_only_when_asked() {
         let c = Connection::open_in_memory().unwrap();
         migrate(&c).unwrap();
-        c.execute("INSERT INTO sources(url, name) VALUES('https://x.test/f', 'F')", [])
-            .unwrap();
+        c.execute(
+            "INSERT INTO sources(url, name) VALUES('https://x.test/f', 'F')",
+            [],
+        )
+        .unwrap();
         let on: i64 = c
             .query_row("SELECT full_content FROM sources", [], |r| r.get(0))
             .unwrap();

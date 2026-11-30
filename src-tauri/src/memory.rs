@@ -65,4 +65,3 @@ fn apply(app: &AppHandle, low: bool) {
 
 #[cfg(not(windows))]
 fn apply(_app: &AppHandle, _low: bool) {}
-
