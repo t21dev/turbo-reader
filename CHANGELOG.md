@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.35.0] - 2026-11-30
+
 ### Added
 - A feed can be set to always load full articles (right-click it in the
   sidebar, then Always load full articles). For feeds that send only a title
@@ -575,7 +577,8 @@ First public release.
   to reason about, which is a failure mode browser engines do not let a page
   recover from.
 
-[Unreleased]: https://github.com/t21dev/turbo-reader/compare/v0.34.0...HEAD
+[Unreleased]: https://github.com/t21dev/turbo-reader/compare/v0.35.0...HEAD
+[0.35.0]: https://github.com/t21dev/turbo-reader/compare/v0.34.0...v0.35.0
 [0.34.0]: https://github.com/t21dev/turbo-reader/compare/v0.33.0...v0.34.0
 [0.33.0]: https://github.com/t21dev/turbo-reader/compare/v0.32.1...v0.33.0
 [0.32.1]: https://github.com/t21dev/turbo-reader/compare/v0.32.0...v0.32.1
