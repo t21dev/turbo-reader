@@ -7,6 +7,41 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.36.0] - 2026-12-06
+
+### Added
+- Reading settings per feed. In an article, open ··· and switch Typography
+  to This feed: the font, size, line width and text direction you choose then
+  apply to that feed alone, so a Persian feed can read right to left in its
+  own font while the rest stay as they are. Settings > Reading lists the
+  feeds with settings of their own, each with a reset.
+  ([#8](https://github.com/t21dev/turbo-reader/issues/8))
+- Keyboard shortcuts can be changed in Settings > Shortcuts. Give an action
+  another key, a second key or none; a key already in use is named before it
+  moves. Search by name, or press a key to see what it does. New actions
+  Scroll the article down and up can take the arrow keys.
+  ([#9](https://github.com/t21dev/turbo-reader/issues/9))
+- Fonts installed on your computer can be used for articles: the ninth card
+  under Settings > Reading > Article font, and Installed fonts in the
+  article's menu, list them, each drawn in its own face.
+  ([#10](https://github.com/t21dev/turbo-reader/issues/10))
+- Three new themes in Settings > Appearance and on the welcome screen: Linen,
+  a crisp light page; Nord, a cool blue-grey dark; and Vampire, a deep purple
+  night.
+
+### Changed
+- Faster start. The window's database reads no longer run on the thread that
+  draws the window, so a refresh storing articles cannot stall it; the launch
+  refresh and the article list behind home wait until home is on screen; and
+  Settings, search, About and the welcome steps load after the first screen.
+  Home's folder counts and feed ranking now read from indexes instead of
+  every article: on a library of 30,000 articles the window shows in about a
+  third of the time (370 ms against 1,090 ms) and home fills in 320 ms
+  against 1,040 ms.
+
+### Fixed
+- `f` (Load the full article), listed in the shortcut sheet, now works.
+
 ## [0.35.0] - 2026-11-30
 
 ### Added
@@ -577,7 +612,8 @@ First public release.
   to reason about, which is a failure mode browser engines do not let a page
   recover from.
 
-[Unreleased]: https://github.com/t21dev/turbo-reader/compare/v0.35.0...HEAD
+[Unreleased]: https://github.com/t21dev/turbo-reader/compare/v0.36.0...HEAD
+[0.36.0]: https://github.com/t21dev/turbo-reader/compare/v0.35.0...v0.36.0
 [0.35.0]: https://github.com/t21dev/turbo-reader/compare/v0.34.0...v0.35.0
 [0.34.0]: https://github.com/t21dev/turbo-reader/compare/v0.33.0...v0.34.0
 [0.33.0]: https://github.com/t21dev/turbo-reader/compare/v0.32.1...v0.33.0
