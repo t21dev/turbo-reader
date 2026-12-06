@@ -282,16 +282,23 @@ fn groups(conn: &Connection) -> rusqlite::Result<Vec<GroupRow>> {
 }
 
 fn group_unread(conn: &Connection, group_id: Option<i64>) -> rusqlite::Result<i64> {
+    // From the group's feeds to their articles, never the other way round:
+    // CROSS JOIN keeps that order, so each feed's unread count is read from
+    // idx_items_source_state alone. Left to the planner, it walked every
+    // visible article's row instead, 80 ms a folder on 30,000 articles, and
+    // home waits for every folder.
     match group_id {
         Some(id) => conn.query_row(
-            "SELECT COUNT(*) FROM items i JOIN sources s ON s.id = i.source_id
-              WHERE i.read = 0 AND i.hidden = 0 AND s.group_id = ?1",
+            "SELECT COUNT(*) FROM sources s CROSS JOIN items i
+                 ON i.source_id = s.id AND i.read = 0 AND i.hidden = 0
+              WHERE s.group_id = ?1",
             params![id],
             |r| r.get(0),
         ),
         None => conn.query_row(
-            "SELECT COUNT(*) FROM items i JOIN sources s ON s.id = i.source_id
-              WHERE i.read = 0 AND i.hidden = 0 AND s.group_id IS NULL",
+            "SELECT COUNT(*) FROM sources s CROSS JOIN items i
+                 ON i.source_id = s.id AND i.read = 0 AND i.hidden = 0
+              WHERE s.group_id IS NULL",
             [],
             |r| r.get(0),
         ),
@@ -299,21 +306,30 @@ fn group_unread(conn: &Connection, group_id: Option<i64>) -> rusqlite::Result<i6
 }
 
 /// How much the reader likes each feed, from reading they have already done.
+///
+/// Two queries that each stay inside an index: every feed's article count
+/// from idx_items_source, and the starred ones (few) from idx_items_starred.
+/// One query over the table read every article's row, content and all.
 fn affinities(conn: &Connection) -> rusqlite::Result<HashMap<i64, f64>> {
+    // Starred counts once, starred and read once more.
     let mut stmt = conn.prepare(
-        "SELECT source_id,
-                SUM(CASE WHEN read = 1 AND starred = 1 THEN 1 ELSE 0 END)
-                  + SUM(CASE WHEN starred = 1 THEN 1 ELSE 0 END),
-                COUNT(*)
+        "SELECT source_id, SUM(read = 1) + COUNT(*)
            FROM items
+          WHERE starred = 1
           GROUP BY source_id",
     )?;
+    let opened: HashMap<i64, i64> = stmt
+        .query_map([], |r| Ok((r.get(0)?, r.get(1)?)))?
+        .collect::<rusqlite::Result<_>>()?;
+    let mut stmt = conn.prepare("SELECT source_id, COUNT(*) FROM items GROUP BY source_id")?;
     let rows = stmt
         .query_map([], |r| {
             let id: i64 = r.get(0)?;
-            let opened: i64 = r.get(1)?;
-            let total: i64 = r.get(2)?;
-            Ok((id, rank::affinity(opened, total)))
+            let total: i64 = r.get(1)?;
+            Ok((
+                id,
+                rank::affinity(opened.get(&id).copied().unwrap_or(0), total),
+            ))
         })?
         .collect::<rusqlite::Result<HashMap<_, _>>>()?;
     Ok(rows)
@@ -461,6 +477,62 @@ mod tests {
     use super::*;
 
     const NOON: i64 = 1_800_000_000; // a Wednesday, mid-morning UTC
+
+    /// The index-only queries give what the plain ones they replaced gave.
+    #[test]
+    fn unread_and_affinity_match_the_plain_queries() {
+        let c = Connection::open_in_memory().unwrap();
+        db::migrate_for_tests(&c);
+        c.execute_batch(
+            "INSERT INTO groups(id, name) VALUES (1, 'A'), (2, 'B');
+             INSERT INTO sources(id, url, name, group_id) VALUES
+               (1, 'u1', 'One', 1), (2, 'u2', 'Two', 1), (3, 'u3', 'Three', 2), (4, 'u4', 'Four', NULL);",
+        )
+        .unwrap();
+        for i in 0..200i64 {
+            c.execute(
+                "INSERT INTO items(source_id, guid, title, published, fetched, content, snippet,
+                                   dedupe_hash, read, starred, hidden)
+                 VALUES (?1, ?2, 't', 0, 0, 'c', 's', ?2, ?3, ?4, ?5)",
+                params![
+                    i % 4 + 1,
+                    format!("g{i}"),
+                    i % 3 == 0,
+                    i % 7 == 0,
+                    i % 11 == 0
+                ],
+            )
+            .unwrap();
+        }
+        for group in [Some(1), Some(2), None] {
+            let plain: i64 = c
+                .query_row(
+                    "SELECT COUNT(*) FROM items i JOIN sources s ON s.id = i.source_id
+                      WHERE i.read = 0 AND i.hidden = 0 AND s.group_id IS ?1",
+                    params![group],
+                    |r| r.get(0),
+                )
+                .unwrap();
+            assert_eq!(group_unread(&c, group).unwrap(), plain, "group {group:?}");
+        }
+        let mut stmt = c
+            .prepare(
+                "SELECT source_id,
+                        SUM(CASE WHEN read = 1 AND starred = 1 THEN 1 ELSE 0 END)
+                          + SUM(CASE WHEN starred = 1 THEN 1 ELSE 0 END),
+                        COUNT(*)
+                   FROM items GROUP BY source_id",
+            )
+            .unwrap();
+        let plain: HashMap<i64, f64> = stmt
+            .query_map([], |r| {
+                Ok((r.get(0)?, rank::affinity(r.get(1)?, r.get(2)?)))
+            })
+            .unwrap()
+            .collect::<rusqlite::Result<_>>()
+            .unwrap();
+        assert_eq!(affinities(&c).unwrap(), plain);
+    }
 
     #[test]
     fn today_starts_at_midnight_not_24_hours_ago() {

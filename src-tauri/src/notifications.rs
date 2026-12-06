@@ -143,13 +143,13 @@ pub(crate) fn summary(conn: &Connection) -> rusqlite::Result<Summary> {
     })
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 pub fn notifications_summary(state: State<AppState>) -> Result<Summary, String> {
     let conn = state.db.lock().map_err(e)?;
     summary(&conn).map_err(e)
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 pub fn notifications_page(
     state: State<AppState>,
     before: Option<i64>,
