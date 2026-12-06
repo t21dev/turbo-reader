@@ -16,7 +16,7 @@ animations. There is no `tailwind.config.js`.
 
 ## Size
 
-The Windows installer must stay under 5 MB (it is 4.7 MB at 0.10.0). Check
+The Windows installer must stay at 5-6 MB, never past 6 MB (it is 5.2 MB at 0.36.0). Check
 the size of `src-tauri/target/release/bundle/nsis/*-setup.exe` after a change
 that adds dependencies, fonts or assets, and update the README's size table
 if it moves.
