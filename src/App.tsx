@@ -40,7 +40,7 @@ function Nav() {
 
 function Hero() {
   const dl = useDownload();
-  const budget = Number(installerMB) / 5;
+  const budget = Number(installerMB) / 6;
   return (
     <section className="hero wrap" id="top" aria-labelledby="hero-title">
       <div className="hero-copy">
@@ -83,11 +83,11 @@ function Hero() {
             <dd>
               <span className="mono">{installerMB}</span> MB
             </dd>
-            <div className="meter" role="img" aria-label={`${installerMB} MB of a 5 MB size budget`}>
+            <div className="meter" role="img" aria-label={`${installerMB} MB of a 6 MB size budget`}>
               <span style={{ transform: `scaleX(${budget})` }} />
             </div>
             <p className="meter-note">
-              Kept under a 5 MB budget. Anything new has to make room first.
+              Kept within a 5-6 MB budget. Anything new has to make room first.
             </p>
           </div>
           {SPECS.map((s) => (
