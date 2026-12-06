@@ -592,13 +592,16 @@ function Headlines({
   return (
     <ol className="mt-1">
       {items.map((it, i) => (
-        <li key={it.id}>
+        <li key={it.id} className="border-b border-border/60 py-px">
+          {/* The hover fill reaches 8px past the text on both sides and is
+              rounded like every other row, so the number and the star sit
+              inside it instead of on its edge. The hairline stays on the li. */}
           <div
             title={it.why}
             onClick={() => onOpen(it)}
             className={cn(
-              "group flex cursor-pointer items-baseline gap-3 border-b border-border/60 py-2.5",
-              "transition-colors duration-150 ease-in-out hover:bg-secondary/60",
+              "row group -mx-2 flex cursor-pointer items-baseline gap-3 px-2 py-2.5",
+              "hover:bg-secondary/60",
               it.read && "opacity-[0.75]",
             )}
           >
