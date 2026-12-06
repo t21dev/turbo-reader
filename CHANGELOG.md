@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.36.0] - 2026-12-06
+
 ### Added
 - Reading settings per feed. In an article, open ··· and switch Typography
   to This feed: the font, size, line width and text direction you choose then
@@ -610,7 +612,8 @@ First public release.
   to reason about, which is a failure mode browser engines do not let a page
   recover from.
 
-[Unreleased]: https://github.com/t21dev/turbo-reader/compare/v0.35.0...HEAD
+[Unreleased]: https://github.com/t21dev/turbo-reader/compare/v0.36.0...HEAD
+[0.36.0]: https://github.com/t21dev/turbo-reader/compare/v0.35.0...v0.36.0
 [0.35.0]: https://github.com/t21dev/turbo-reader/compare/v0.34.0...v0.35.0
 [0.34.0]: https://github.com/t21dev/turbo-reader/compare/v0.33.0...v0.34.0
 [0.33.0]: https://github.com/t21dev/turbo-reader/compare/v0.32.1...v0.33.0
