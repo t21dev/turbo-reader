@@ -320,7 +320,7 @@ test("D13 Customize on home opens Settings on the Home tab, with the others a cl
   await ctx.s.waitFor(async () => (await selected()) === "Home", "the Home tab")
   assert.ok(await ctx.s.byLabel("Reorder Search"), "the same controls as Settings")
   const tabs = await ctx.s.exec(`return [...document.querySelectorAll('[role=tab]')].map(t => t.textContent.trim())`)
-  assert.deepEqual(tabs, ["Appearance", "Reading", "Home", "Feeds", "Storage", "Background", "AI agents"])
+  assert.deepEqual(tabs, ["Appearance", "Reading", "Home", "Feeds", "Shortcuts", "Storage", "Background", "AI agents"])
 
   await ctx.settingsTab("Appearance")
   assert.ok(await ctx.s.byText("[role=dialog] button", "Paper"), "another tab's settings")

@@ -1,70 +1,37 @@
 import { useEffect } from "react"
 import { X } from "lucide-react"
-import { isMac } from "@/lib/platform"
+import { ACTIONS, FIXED, comboOf, keyHint, useBindings, type ActionId } from "@/lib/keymap"
 import { useDismissible } from "@/lib/presence"
 import { cn } from "@/lib/utils"
 
-const MOD = isMac ? "⌘" : "Ctrl"
+/** The sheet's groups, from the keys in use now. An action with no key is
+    left out; the fixed keys sit with the group they belong to. */
+function groups(bindings: Record<ActionId, string[]>) {
+  const titles = [...new Set([...ACTIONS.map((a) => a.group), ...FIXED.map((f) => f.group)])]
+  return titles.map((title) => ({
+    title,
+    keys: [
+      ...ACTIONS.filter((a) => a.group === title && bindings[a.id].length > 0).map(
+        (a) => [bindings[a.id].map(keyHint).join("  "), a.label] as [string, string],
+      ),
+      ...FIXED.filter((f) => f.group === title).map(
+        (f) => [f.keys.split(" ").map(keyHint).join("  "), f.label] as [string, string],
+      ),
+    ],
+  }))
+}
 
-const GROUPS: { title: string; keys: [string, string][] }[] = [
-  {
-    title: "Moving around",
-    keys: [
-      ["j  ↓", "Next article"],
-      ["k  ↑", "Previous article"],
-      ["Esc", "Back to the list"],
-      [isMac ? "⌘ [  ⌘ ]" : "Alt ←  Alt →", "Back and forward"],
-      [`${MOD} B`, "Show or hide the sidebar"],
-      [isMac ? "⌃ ⌘ F" : "F11", "Full screen"],
-      ["v", "Switch between cards and list"],
-      ["g", "Home"],
-      [`${MOD} K`, "Search feeds and articles"],
-    ],
-  },
-  {
-    title: "The article",
-    keys: [
-      ["s", "Star or unstar"],
-      ["m", "Mark read or unread"],
-      ["h", "Hide this article"],
-      ["o", "Open in the browser"],
-      ["z", "Reading mode: the article alone"],
-      ["f", "Load the full article"],
-    ],
-  },
-  {
-    title: "The list",
-    keys: [
-      ["r", "Refresh every feed"],
-      ["a", "Mark all as read"],
-      ["u", "Unread only"],
-      ["d", "Hide duplicates"],
-      ["t", "Newest or oldest first"],
-      ["/", "Search this list"],
-      ["n", "Add a feed"],
-    ],
-  },
-  {
-    title: "The window",
-    keys: [
-      [`${MOD} + / -`, "Interface size"],
-      [`${MOD} 0`, "Reset the interface size"],
-      [",", "Settings"],
-      ["?", "This list"],
-    ],
-  },
-]
-
-export function Shortcuts({ onClose }: { onClose: () => void }) {
+export function Shortcuts({ onClose, onCustomize }: { onClose: () => void; onCustomize?: () => void }) {
   const { closing, dismiss } = useDismissible(onClose)
+  const bindings = useBindings()
 
   useEffect(() => {
     const onKey = (ev: KeyboardEvent) => {
-      if (ev.key === "Escape" || ev.key === "?") dismiss()
+      if (ev.key === "Escape" || bindings.help.includes(comboOf(ev) ?? "")) dismiss()
     }
     window.addEventListener("keydown", onKey)
     return () => window.removeEventListener("keydown", onKey)
-  }, [dismiss])
+  }, [dismiss, bindings])
 
   return (
     <div
@@ -99,14 +66,14 @@ export function Shortcuts({ onClose }: { onClose: () => void }) {
         </div>
 
         <div className="grid grid-cols-2 gap-x-7 gap-y-5 px-5 py-5">
-          {GROUPS.map((g) => (
+          {groups(bindings).map((g) => (
             <section key={g.title}>
               <h3 className="mb-2 text-[11px] font-medium uppercase tracking-wider text-subtle">
                 {g.title}
               </h3>
               <dl className="grid grid-cols-[auto_1fr] items-center gap-x-3 gap-y-1.5">
                 {g.keys.map(([key, what]) => (
-                  <div key={key} className="contents">
+                  <div key={what} className="contents">
                     <dt>
                       <kbd className="inline-block min-w-[2.1rem] rounded-md border border-border bg-background px-1.5 py-0.5 text-center font-mono text-[10.5px] text-foreground">
                         {key}
@@ -119,6 +86,18 @@ export function Shortcuts({ onClose }: { onClose: () => void }) {
             </section>
           ))}
         </div>
+        {onCustomize && (
+          <div className="flex items-center justify-between border-t border-border px-5 py-3">
+            <p className="text-[11.5px] text-subtle">Every key here can be changed.</p>
+            <button
+              type="button"
+              onClick={onCustomize}
+              className="row h-8 px-3 text-[12px] text-muted-foreground hover:bg-secondary hover:text-foreground"
+            >
+              Change shortcuts
+            </button>
+          </div>
+        )}
       </div>
     </div>
   )

@@ -17,7 +17,7 @@ Sources of truth: `src/index.css` (tokens, utilities, motion, and the Tailwind v
 
 All colours are HSL triples on CSS variables, consumed as `hsl(var(--x))` through Tailwind names declared in `@theme inline` (`src/index.css:24`). `inline` makes each utility read the triple where it is used, so the runtime accent and the theme classes apply everywhere. Opacity modifiers (`bg-system/10`, `border-border/60`) work through Tailwind v4's `color-mix()`.
 
-Three palettes exist. `:root` is light, `.paper` overrides light on top of it, `.dark` replaces it. Paper inherits `--destructive`, `--unread`, `--starred`, `--system` and density from `:root`.
+Six palettes exist. `:root` is light, `.paper` and `.linen` override light on top of it, `.dark` replaces it, and `.nord` and `.vampire` override dark on top of it (the provider sets `dark` with them, so `dark:` variants and the dark accents apply). Each palette is a class on `<html>` (`PALETTES`, `src/lib/theme.tsx`), and `index.html` paints its background for the first frame. Paper and Linen inherit `--destructive`, `--unread`, `--starred`, `--system` and density from `:root`; Nord and Vampire inherit `--unread` and `--system` from `.dark`.
 
 | Token | Light (`:root`) | Paper (`.paper`) | Dark (`.dark`) | Use |
 |---|---|---|---|---|
@@ -42,6 +42,28 @@ Three palettes exist. `:root` is light, `.paper` overrides light on top of it, `
 | `starred` | `38 92% 44%` | (light) | `38 92% 60%` | Star icon fill (`fill-starred text-starred`). Not tied to accent |
 | `system` | `215 78% 50%` | (light) | `215 90% 68%` | The accent. Overwritten at runtime |
 
+The three newer palettes, on the same tokens (light rows for Linen, dark rows for Nord and Vampire; a blank cell inherits):
+
+| Token | Linen (`.linen`) | Nord (`.nord`) | Vampire (`.vampire`) |
+|---|---|---|---|
+| `background` | `45 14% 94.5%` | `220 16% 22%` | `270 22% 8%` |
+| `foreground` | `220 9% 16%` | `218 27% 92%` | `280 20% 92%` |
+| `card` | `45 20% 97.5%` | `220 16% 24.5%` | `272 22% 10.5%` |
+| `popover` | `45 22% 98%` | `221 16% 26%` | `272 22% 12%` |
+| `elevated` | `43 10% 88.5%` | `220 16% 30.5%` | `274 20% 16.5%` |
+| `primary` / `primary-foreground` | `220 9% 16%` / `45 22% 98%` | `218 27% 92%` / `220 16% 20%` | `280 20% 92%` / `270 22% 8%` |
+| `secondary`, `muted` | `44 12% 90.5%` | `221 16% 27.5%` | `273 20% 14.5%` |
+| `muted-foreground` | `220 6% 38%` | `219 18% 72%` | `275 12% 66%` |
+| `subtle` | `40 5% 52%` | `219 12% 56%` | `275 9% 47%` |
+| `accent` | `44 12% 91%` | `221 16% 27%` | `273 20% 13.5%` |
+| `destructive` | | `354 48% 62%` | `352 85% 62%` |
+| `border` | `42 10% 84%` | `220 16% 29%` | `273 18% 17%` |
+| `input` | `42 9% 79%` | `220 16% 33%` | `273 17% 21%` |
+| `ring` | `220 6% 42%` | `193 43% 67%` | `280 40% 70%` |
+| `starred` | | `40 71% 73%` | `45 90% 62%` |
+
+Linen is the crisp light page (cool slate ink on a pale grey-beige), against Paper's warm one. Nord follows the Nord colour scheme's Polar Night and Snow Storm. Vampire is near-black with a purple cast.
+
 Other root variables: `--radius: 0.625rem`, density variables (see Spacing), reading variables (`--reader-font`, `--reader-size`, `--reader-width`), and easings `--ease-out: cubic-bezier(0.16, 1, 0.3, 1)`, `--ease-in: cubic-bezier(0.7, 0, 0.84, 0)`, `--ease-in-out: cubic-bezier(0.65, 0, 0.35, 1)` (`@theme`, `src/index.css:68`; they replace Tailwind's own `ease-out`, `ease-in` and `ease-in-out`, so the utilities and `var(--ease-out)` are the same curve).
 
 Text selection is `hsl(var(--foreground) / 0.18)` (`src/index.css:346`).
@@ -52,7 +74,7 @@ Shadows (`@theme`, `src/index.css:72`): `shadow-float` for anything that floats 
 
 The accent token is `--system`. Use it as `text-system`, `bg-system`, `border-system`, `border-system/50`, `bg-system/10`.
 
-- Presets live in `ACCENTS` (`src/lib/theme.tsx:7`): blue (default), violet, teal, green, amber, rose, mono. Each has a `light` and a `dark` HSL triple. Paper uses the light one.
+- Presets live in `ACCENTS` (`src/lib/theme.tsx:7`): blue (default), violet, teal, green, amber, rose, mono. Each has a `light` and a `dark` HSL triple. Paper and Linen use the light one, Nord and Vampire the dark one.
 - Custom accent: any hex. `accentHsl()` (`src/lib/theme.tsx:57`) keeps hue and saturation and clamps lightness to 28 to 52% on light and 55 to 82% on dark so it stays readable.
 - `ThemeProvider` writes the result to `--system`, `--unread` and `--ring` on `<html>` (`src/lib/theme.tsx:183`). So unread dots and focus rings always match the accent, and the CSS values for those three are only the pre-mount defaults.
 - Where the accent appears: active row indicator bar, unread dot, focused input border, on switch, selected radio card border, checked checkbox, links in articles, the update pill, success icons, the first chevron of the logo (`TurboMark`, `src/components/TitleBar.tsx:182`).
@@ -86,7 +108,9 @@ Numbers that change or line up (counts, times, versions, sizes) get `.tabular` (
 - Fonts (`READER_FONTS`, `src/lib/theme.tsx:87`): Geist (default), Libron, Literata, Source Serif 4, Merriweather, Atkinson Hyperlegible Next, System serif (Georgia), Geist Mono. All bundled OFL fonts, Latin only, declared in `src/reading-fonts.css`.
 - Sizes (rem): `0.86, 0.94 (default), 1.02, 1.12, 1.24`.
 - Line widths: narrow `58ch`, normal `68ch` (default), wide `84ch`.
+- Installed fonts (issue #10): `font: "system"` with `systemFont`, a family name from the `system_fonts` command (`src-tauri/src/fonts.rs`), stacked by `systemStack()` with the sans fallbacks. Nothing is bundled. Picked from the **Installed font list** below.
 - Direction: ltr or rtl.
+- Per feed (issue #8): a feed can override any of the above (`theme.feeds`, stored as `turbo-feed-reading`). The Reader sets the overrides as inline `--reader-*` variables and `dir` on its `<article>`; `<html>` keeps the global values. The switch is the Reader menu's "Typography applies to: All feeds / This feed", and Settings > Reading lists the feeds that have their own settings, each with Reset. Reset appearance clears them too.
 
 Reading prefs affect the article only. The UI chrome is scaled separately.
 
@@ -207,7 +231,11 @@ Reuse these class strings. Line numbers point at the reference implementation.
 
 **Empty states.** One quiet line, centred, `animate-rise text-[12px] text-subtle` (`ArticleList.tsx:186`), or `text-[13px]` in the reader (`Reader.tsx:69`). Point to the next action in words, with the key in `text-foreground` (`Sidebar.tsx:246`). No illustrations.
 
-**Keyboard hints.** In titles: `title="Refresh all feeds (r)"`. In prose: `<kbd className="font-mono text-foreground">` (`Welcome.tsx:176`). In the shortcuts sheet: `kbd` with `min-w-[2.1rem] rounded-md border border-border bg-background px-1.5 py-0.5 font-mono text-[10.5px]` (`Shortcuts.tsx:108`).
+**Installed font list** (`SystemFonts.tsx`, `SystemFontList`). The compact search over a `role="listbox"` of rows, `row h-8 text-[14px]` (`h-7 text-[13px]` in a menu), each family's name drawn in its own face, the chosen one `bg-elevated` with a 12px `Check` in `text-system`. Rows carry `content-visibility: auto` so hundreds of faces cost little. Opened from the ninth font card in Settings > Reading and the Reader menu's "Installed fonts" group.
+
+**Shortcut editor** (`ShortcutSettings.tsx`, Settings > Shortcuts, issue #9). Two panes. Left: a search box that also takes a key press ("press a key to see what it does", shown as key caps in a `border-system` box), an All / Changed · N inline segmented control, then the commands under uppercase 11px group labels as `row h-9` options with the first key's caps and `+N` on the right; a changed command shows a 6px `bg-system` dot; the fixed keys close the list, dimmed. Right: a 248px `sticky` pane, `rounded-xl border bg-background/40 p-4`, with the group and where it works, the command as a 14px semibold heading, one line on what it does, each key in an `h-9 rounded-lg border bg-background` row with Remove, the recording row in `border-system` ("Press a key", "Esc cancels"), a clash as a `border-system/40 bg-system/10` box with Move it here (emphasised outline) and Cancel, "Add another key", then the default keys with Reset. Key caps are the shortcut sheet's `kbd` at `min-w-[1.6rem]`.
+
+**Keyboard hints.** In titles, from the keymap: `title={titled("Refresh all feeds", "refresh")}` gives `Refresh all feeds (r)` with the reader's own key, and a component showing one calls `useBindings()` (`src/lib/keymap.ts`). Never type a key into a title. In prose: `<kbd className="font-mono text-foreground">` (`Welcome.tsx:176`). In the shortcuts sheet: `kbd` with `min-w-[2.1rem] rounded-md border border-border bg-background px-1.5 py-0.5 font-mono text-[10.5px]` (`Shortcuts.tsx:108`).
 
 **Pills.** Update pill `h-6 rounded-full border border-system/40 px-2.5 text-[11px] font-medium text-system hover:bg-system/10` (`TitleBar.tsx:99`). Count pill `tabular rounded-full bg-secondary px-1.5 text-[10px] font-medium text-muted-foreground` (`TitleBar.tsx:89`).
 
@@ -215,7 +243,7 @@ Reuse these class strings. Line numbers point at the reference implementation.
 
 - Every colour goes through a token. No raw hex, `rgb()`, `hsl()` or Tailwind palette colours (`bg-gray-*`, `text-white`) in components. Known exceptions are listed under Do / Don't.
 - "Accent" means `system`. The Tailwind `accent` token is a neutral hover grey; do not use it for a brand colour.
-- Check every new surface in light, paper and dark, with at least two accents (blue, plus mono or amber). Paper is warm, so anything that assumes neutral grey shows up there.
+- Check every new surface in light, paper, linen, dark, nord and vampire, with at least two accents (blue, plus mono or amber). Paper is warm, so anything that assumes neutral grey shows up there.
 - Layering, back to front: `background`, `card`, `popover`. Hover and selection sit on top as `secondary` and `elevated`.
 - A new token goes in all three blocks of `src/index.css` (paper only if it should differ from light) and as a `--color-*` line in the `@theme inline` block.
 - If a first-paint background changes, update `index.html` too, which hardcodes it.
@@ -227,7 +255,7 @@ Reuse these class strings. Line numbers point at the reference implementation.
 - Errors use `role="alert"`; passive confirmations use `role="status"`.
 - Decorative glyphs and indicator bars are `aria-hidden`.
 - Focus: inputs show `focus:border-system`; segmented items show `focus-visible:ring-2 focus-visible:ring-ring/50`, and `--ring` follows the accent. Most other buttons rely on the browser's default outline. New controls should add the segmented ring pattern, and never `outline-hidden` without a replacement.
-- Escape closes every overlay. Every action has a keyboard path, listed in `Shortcuts.tsx`.
+- Escape closes every overlay. Every action has a keyboard path: a new one-key action goes in `ACTIONS` in `src/lib/keymap.ts`, which feeds the handler in `App.tsx`, the shortcut sheet and Settings > Shortcuts.
 - The custom accent is lightness-clamped for contrast. `subtle` is the lowest-contrast text; keep it for secondary information, never for the only copy of something important.
 - Respect both the Animations setting and `prefers-reduced-motion`.
 
@@ -235,6 +263,7 @@ Reuse these class strings. Line numbers point at the reference implementation.
 
 Do:
 - Use `.row` for anything hoverable that sits in a list or toolbar.
+- A hover fill never ends flush with the text it holds: give the row `-mx-2 px-2` so the fill reaches 8px past the content, and keep a divider between rows on the `<li>`, not the rounded row (home headlines, `Home.tsx` `Headlines`).
 - Use the px type scale above and `tracking-tight` on headings.
 - Use `border-system bg-elevated` to mark a selected or recommended choice.
 - Use `.tabular` on numbers, `font-mono` on codes, URLs and keys.

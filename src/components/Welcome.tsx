@@ -22,6 +22,9 @@ const LOOKS: { mode: Mode; label: string; note: string; scope: string }[] = [
   { mode: "light", label: "Light", note: "Bright and neutral", scope: "light-preview" },
   { mode: "dark", label: "Dark", note: "Easy at night", scope: "dark" },
   { mode: "paper", label: "Paper", note: "Warm, for long reads", scope: "light-preview paper" },
+  { mode: "linen", label: "Linen", note: "Crisp and soft", scope: "light-preview linen" },
+  { mode: "nord", label: "Nord", note: "Cool blue-grey", scope: "dark nord" },
+  { mode: "vampire", label: "Vampire", note: "Deep purple night", scope: "dark vampire" },
   { mode: "system", label: "System", note: "Follows your computer", scope: "" },
 ]
 

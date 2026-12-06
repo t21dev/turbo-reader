@@ -1,4 +1,11 @@
 //! The Tauri command surface. Everything the UI can ask for.
+//!
+//! A plain `fn` command runs on the main thread, the one that also drives the
+//! window. The read-only queries the window makes at launch and on every
+//! refresh are `#[tauri::command(async)]` instead, so they run on the thread
+//! pool: waiting for the database while a refresh stores articles then stalls
+//! a worker, not the window. Writes stay on the main thread, in the order the
+//! window sent them.
 
 use crate::{db, discover, feed, home, markdown, opml, readable, winstate};
 use anyhow::Result;
@@ -71,6 +78,8 @@ pub struct ItemSummary {
 #[derive(Serialize)]
 pub struct ItemFull {
     pub id: i64,
+    /// Its feed, for the reading settings a feed can carry of its own.
+    pub source_id: i64,
     pub source_name: String,
     pub title: String,
     pub link: Option<String>,
@@ -123,7 +132,7 @@ pub struct Stats {
 
 /* ------------------------------- groups -------------------------------- */
 
-#[tauri::command]
+#[tauri::command(async)]
 pub fn list_groups(state: State<AppState>) -> Result<Vec<Group>, String> {
     let conn = state.db.lock().map_err(e)?;
     let mut stmt = conn
@@ -208,7 +217,7 @@ pub const INLINE_ICON: &str = "inline:";
 /// and every change to the tree, so `inline_icons: false` leaves the stored
 /// favicons out: they are most of the list's bytes and almost never change.
 /// Agents and older callers get them, as before.
-#[tauri::command]
+#[tauri::command(async)]
 pub fn list_sources(
     state: State<AppState>,
     inline_icons: Option<bool>,
@@ -256,7 +265,7 @@ pub fn list_sources(
 
 /// The favicons stored inline, by feed: what `list_sources` leaves out when
 /// asked to. Fetched once, and again when icons change.
-#[tauri::command]
+#[tauri::command(async)]
 pub fn source_icons(state: State<AppState>) -> Result<Vec<(i64, String)>, String> {
     let conn = state.db.lock().map_err(e)?;
     let mut stmt = conn
@@ -419,7 +428,7 @@ pub fn move_source(state: State<AppState>, id: i64, group_id: Option<i64>) -> Re
 /// How many articles a new retention limit would remove, so the confirmation
 /// can say a number instead of "some". Starred articles are never counted,
 /// because they are never removed.
-#[tauri::command]
+#[tauri::command(async)]
 pub fn retention_preview(state: State<AppState>, id: i64, limit: i64) -> Result<i64, String> {
     if limit <= 0 {
         return Ok(0);
@@ -437,7 +446,7 @@ pub fn retention_preview(state: State<AppState>, id: i64, limit: i64) -> Result<
 }
 
 /// How many articles a mark-all-read would change, for its confirmation.
-#[tauri::command]
+#[tauri::command(async)]
 pub fn mark_all_read_preview(state: State<AppState>, filter: Filter) -> Result<i64, String> {
     let conn = state.db.lock().map_err(e)?;
     let scope = filter.scope.as_deref().unwrap_or("all");
@@ -874,7 +883,7 @@ fn stored_guids(
 
 /* -------------------------------- items -------------------------------- */
 
-#[tauri::command]
+#[tauri::command(async)]
 pub fn list_items(state: State<AppState>, filter: Filter) -> Result<Vec<ItemSummary>, String> {
     let conn = state.db.lock().map_err(e)?;
     let scope = filter.scope.as_deref().unwrap_or("all");
@@ -990,13 +999,13 @@ mod fts_tests {
     }
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 pub fn get_item(state: State<AppState>, id: i64) -> Result<ItemFull, String> {
     let conn = state.db.lock().map_err(e)?;
     let item = conn
         .query_row(
             "SELECT i.id, s.name, i.title, i.link, i.author, i.published, i.content, i.read, i.starred,
-                    s.full_content = 1 AND i.feed_content IS NULL AND i.link IS NOT NULL
+                    s.full_content = 1 AND i.feed_content IS NULL AND i.link IS NOT NULL, i.source_id
                FROM items i JOIN sources s ON s.id = i.source_id
               WHERE i.id = ?1",
             params![id],
@@ -1012,6 +1021,7 @@ pub fn get_item(state: State<AppState>, id: i64) -> Result<ItemFull, String> {
                     read: r.get::<_, i64>(7)? != 0,
                     starred: r.get::<_, i64>(8)? != 0,
                     load_full: r.get::<_, i64>(9)? != 0,
+                    source_id: r.get(10)?,
                 })
             },
         )
@@ -1113,7 +1123,7 @@ pub(crate) fn mark_all_unread_in(conn: &Connection, filter: &Filter) -> rusqlite
     )
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 pub fn mark_all_unread_preview(state: State<AppState>, filter: Filter) -> Result<i64, String> {
     let conn = state.db.lock().map_err(e)?;
     mark_all_unread_count(&conn, &filter).map_err(e)
@@ -1249,7 +1259,7 @@ pub fn export_opml(state: State<AppState>) -> Result<String, String> {
 
 /* ------------------------------- settings ------------------------------ */
 
-#[tauri::command]
+#[tauri::command(async)]
 pub fn get_settings(state: State<AppState>) -> Result<serde_json::Value, String> {
     let conn = state.db.lock().map_err(e)?;
     let mut stmt = conn.prepare("SELECT key, value FROM settings").map_err(e)?;
@@ -1278,7 +1288,7 @@ pub fn set_setting(
     Ok(())
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 pub fn stats(state: State<AppState>) -> Result<Stats, String> {
     let conn = state.db.lock().map_err(e)?;
     let one =
@@ -1992,7 +2002,7 @@ pub struct HomeRequest {
 
 /// The whole home page in one call. Seven queries under one lock beats seven
 /// IPC round trips, and a page that paints in pieces looks broken.
-#[tauri::command]
+#[tauri::command(async)]
 pub fn home_summary(
     app: tauri::AppHandle,
     state: State<AppState>,

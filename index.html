@@ -38,6 +38,19 @@
         html.paper body {
           background: #f4f0e9;
         }
+        /* Linen's, Nord's and Vampire's --background, for the same reason. */
+        html.linen,
+        html.linen body {
+          background: #f3f2ee;
+        }
+        html.nord,
+        html.nord body {
+          background: #2e3440;
+        }
+        html.vampire,
+        html.vampire body {
+          background: #140f19;
+        }
         #splash {
           position: fixed;
           inset: 0;
@@ -84,12 +97,17 @@
           var mode = raw ? JSON.parse(raw).mode : "system"
           var dark =
             mode === "dark" ||
+            mode === "nord" ||
+            mode === "vampire" ||
             (mode === "system" && window.matchMedia("(prefers-color-scheme: dark)").matches) ||
             (!mode && window.matchMedia("(prefers-color-scheme: dark)").matches)
           var root = document.documentElement
           root.classList.toggle("dark", dark)
           root.classList.toggle("light", !dark)
           root.classList.toggle("paper", mode === "paper")
+          root.classList.toggle("linen", mode === "linen")
+          root.classList.toggle("nord", mode === "nord")
+          root.classList.toggle("vampire", mode === "vampire")
           root.style.colorScheme = dark ? "dark" : "light"
         } catch (e) {
           /* first run, or storage blocked: the dark default stands */

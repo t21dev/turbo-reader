@@ -13,6 +13,7 @@ mod ctxmenu;
 mod db;
 mod discover;
 mod feed;
+mod fonts;
 mod home;
 mod markdown;
 mod memory;
@@ -309,6 +310,7 @@ pub fn run() {
             commands::skill_install,
             commands::skill_remove,
             commands::skill_content,
+            fonts::system_fonts,
             in_flatpak,
             in_store_package,
             background::get_background,

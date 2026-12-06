@@ -2,6 +2,18 @@
 // tailwind-merge, so the last of two competing utilities wins.
 export { cn } from "cn"
 
+/** Run `fn` once the page has nothing better to do, or after `timeout` ms at
+    the latest. Returns a cancel function. Used to keep work that is not on
+    screen yet out of the way of the first paint. */
+export function whenIdle(fn: () => void, timeout = 1500): () => void {
+  if (typeof window.requestIdleCallback === "function") {
+    const id = window.requestIdleCallback(fn, { timeout })
+    return () => window.cancelIdleCallback(id)
+  }
+  const id = window.setTimeout(fn, 200)
+  return () => window.clearTimeout(id)
+}
+
 export function relativeTime(unixSeconds: number): string {
   const diff = Math.max(0, Date.now() / 1000 - unixSeconds)
   if (diff < 60) return "now"

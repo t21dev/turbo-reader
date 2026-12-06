@@ -40,6 +40,7 @@ export type ItemSummary = {
 
 export type ItemFull = {
   id: number
+  sourceId: number
   sourceName: string
   title: string
   link: string | null
@@ -259,6 +260,8 @@ export const api = {
 
   listItems: (filter: Filter) => call<ItemSummary[]>("list_items", { filter }),
   getItem: (id: number) => call<ItemFull>("get_item", { id }),
+  /** Font families installed on this computer, sorted. Issue #10. */
+  systemFonts: () => invoke<string[]>("system_fonts"),
   setRead: (ids: number[], read: boolean) => call<void>("set_read", { ids, read }),
   setStarred: (id: number, starred: boolean) => call<void>("set_starred", { id, starred }),
   markAllRead: (filter: Filter) => call<number>("mark_all_read", { filter }),

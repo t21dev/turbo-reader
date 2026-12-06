@@ -1,22 +1,17 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react"
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { Info, Keyboard, LayoutGrid, List as ListIcon, Search, Settings2, Menu as MenuIcon } from "lucide-react"
 import { listen } from "@tauri-apps/api/event"
 import { useStoreCopy, useUpdateCheck } from "@/lib/updates"
 import { pickAndImportOpml } from "@/lib/opml"
-import { Welcome } from "@/components/Welcome"
 import { openUrl } from "@tauri-apps/plugin-opener"
 import { TitleBar } from "@/components/TitleBar"
-import { CommandPalette } from "@/components/CommandPalette"
-import { AboutDialog } from "@/components/AboutDialog"
-import { isMac } from "@/lib/platform"
 import { NotificationBell } from "@/components/Notifications"
 import { Menu, MenuItem, MenuSeparator } from "@/components/Menu"
 import { Sidebar } from "@/components/Sidebar"
 import { ArticleList } from "@/components/ArticleList"
 import { CardGrid } from "@/components/CardGrid"
 import { Reader } from "@/components/Reader"
-import { SettingsPanel, type SettingsTab } from "@/components/SettingsPanel"
-import { Shortcuts } from "@/components/Shortcuts"
+import type { SettingsTab } from "@/components/SettingsPanel"
 import { Home } from "@/components/Home"
 import { HomeReader } from "@/components/HomeReader"
 import { Prompt, type PromptSpec } from "@/components/Prompt"
@@ -37,10 +32,28 @@ import {
   type Source,
 } from "@/lib/api"
 import { readPrefs, writePrefs, type AppPrefs } from "@/lib/prefs"
-import { cn } from "@/lib/utils"
+import { cn, whenIdle } from "@/lib/utils"
 import { useNavHistory } from "@/lib/navHistory"
+import { actionFor, comboOf, hasCommandModifier, hintFor, titled, useBindings } from "@/lib/keymap"
+import { LOAD_FULL_EVENT } from "@/components/Reader"
+
+// Panels that are not on the first screen load in their own chunk, so the
+// launch has less script to parse. They are fetched once the app is idle, so
+// opening one later is still instant.
+const loadSettings = () => import("@/components/SettingsPanel")
+const loadPalette = () => import("@/components/CommandPalette")
+const loadAbout = () => import("@/components/AboutDialog")
+const loadShortcuts = () => import("@/components/Shortcuts")
+const loadWelcome = () => import("@/components/Welcome")
+const SettingsPanel = lazy(() => loadSettings().then((m) => ({ default: m.SettingsPanel })))
+const CommandPalette = lazy(() => loadPalette().then((m) => ({ default: m.CommandPalette })))
+const AboutDialog = lazy(() => loadAbout().then((m) => ({ default: m.AboutDialog })))
+const Shortcuts = lazy(() => loadShortcuts().then((m) => ({ default: m.Shortcuts })))
+const Welcome = lazy(() => loadWelcome().then((m) => ({ default: m.Welcome })))
 
 export default function App() {
+  // Tooltips and menu hints show the reader's own keys.
+  useBindings()
   const [groups, setGroups] = useState<Group[]>([])
   const [sources, setSources] = useState<Source[]>([])
   const [items, setItems] = useState<ItemSummary[]>([])
@@ -110,6 +123,13 @@ export default function App() {
   const scopeKey = `${scope}:${scopeId}:${unreadOnly}:${hideDuplicates}:${sort}:${search}`
 
   useEffect(() => installScale(), [])
+  useEffect(
+    () =>
+      whenIdle(() => {
+        for (const load of [loadSettings, loadPalette, loadAbout, loadShortcuts]) void load()
+      }, 4000),
+    [],
+  )
 
   // Whether the feed list has loaded once, so the welcome screen for an empty
   // library never flashes up during an ordinary start.
@@ -168,13 +188,38 @@ export default function App() {
     const stale = sources.some((s) => !s.lastFetched || Date.now() / 1000 - s.lastFetched > 900)
     if (!stale) return
     didAutoFetch.current = true
-    void refresh()
+    // Once the first screen is in: a refresh stores articles under the same
+    // database lock the first screen's queries wait for.
+    whenIdle(() => void refresh())
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [sources.length])
 
+  // Home opens at launch with the article list behind it, so the list loads
+  // once home is in rather than alongside it. Leaving home first loads it then.
+  const itemsLaunched = useRef(false)
+  const deferredItems = useRef<(() => void) | null>(null)
   useEffect(() => {
+    if (!itemsLaunched.current && onHomePage) {
+      itemsLaunched.current = true
+      const run = () => {
+        deferredItems.current = null
+        void loadItems()
+      }
+      const cancel = whenIdle(run)
+      deferredItems.current = () => {
+        cancel()
+        run()
+      }
+      return cancel
+    }
+    itemsLaunched.current = true
+    deferredItems.current = null
     void loadItems()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [loadItems])
+  useEffect(() => {
+    if (!onHomePage) deferredItems.current?.()
+  }, [onHomePage])
 
   // Refreshing on a schedule happens in Rust (see spawn_refresh_schedule), so
   // it runs while the window is minimised and keeps time across restarts. The
@@ -656,128 +701,132 @@ export default function App() {
   }, [nav])
 
   // Keyboard. Fluent Reader issue #592 asked for shortcuts and never got them.
-  // Everything here is a single key except the Ctrl pairs, and nothing fires
-  // while a text field has focus.
+  // Which key runs which action is the reader's choice (Settings > Shortcuts,
+  // issue #9, src/lib/keymap.ts); Escape stays fixed. Nothing fires while a
+  // text field has focus, except combos with Ctrl, Cmd or Alt.
   useEffect(() => {
     function onKey(ev: KeyboardEvent) {
       // While a dialog is open its keys are its own. Without this, pressing h
       // with a confirmation focused would act on the article behind it.
       if (prompt || addOpen || settingsOpen || shortcutsOpen || paletteOpen || aboutOpen) return
-      // Search everything. Works from inside a text field too.
-      if ((ev.ctrlKey || ev.metaKey) && ev.key.toLowerCase() === "k") {
-        ev.preventDefault()
-        setPaletteOpen(true)
-        return
-      }
       const el = ev.target as HTMLElement | null
       const typing =
         el?.tagName === "INPUT" || el?.tagName === "TEXTAREA" || el?.isContentEditable === true
+      // The panel over home closes itself on Escape, and the list's steps
+      // would act on the list behind it, not on what is shown.
+      const panel = homeReading !== null && onHomePage
 
-      const backKey = isMac ? ev.metaKey && ev.key === "[" : ev.altKey && ev.key === "ArrowLeft"
-      const forwardKey = isMac ? ev.metaKey && ev.key === "]" : ev.altKey && ev.key === "ArrowRight"
-      if ((backKey || forwardKey) && !typing) {
-        ev.preventDefault()
-        if (backKey) nav.back()
-        else nav.forward()
+      if (ev.key === "Escape") {
+        if (typing) (el as HTMLInputElement).blur()
+        else if (panel) return
+        else if (reading) setReading(false)
+        else if (current) setCurrent(null)
         return
       }
 
-      if ((ev.ctrlKey || ev.metaKey) && ev.key.toLowerCase() === "b") {
-        ev.preventDefault()
-        toggleSidebar()
-        return
-      }
-      if ((ev.ctrlKey || ev.metaKey) && ev.key.toLowerCase() === "f") {
-        ev.preventDefault()
-        if (view === "cards") toggleView()
-        window.setTimeout(() => document.getElementById("turbo-search")?.focus(), 0)
-        return
-      }
-      if (ev.key === "Escape" && typing) {
-        ;(el as HTMLInputElement).blur()
-        return
-      }
-      if (typing || ev.ctrlKey || ev.metaKey || ev.altKey) return
+      const combo = comboOf(ev)
+      if (!combo) return
+      const action = actionFor(combo)
+      if (!action) return
+      // Combos with Ctrl, Cmd or Alt still work in a text field; Back and
+      // Forward do not, as before.
+      if (typing && (!hasCommandModifier(combo) || action === "back" || action === "forward")) return
+      if (panel && (action === "next" || action === "prev" || action === "home" || action === "readingMode")) return
 
       const idx = items.findIndex((i) => i.id === current?.id)
-      // The panel over home closes itself on Escape, and j and k step through
-      // the article list, which is not what is behind it.
-      const panel = homeReading !== null && onHomePage
-      if (panel && ["j", "k", "ArrowDown", "ArrowUp", "Escape", "z", "g"].includes(ev.key)) return
-      switch (ev.key) {
-        case "j":
-        case "ArrowDown": {
-          ev.preventDefault()
+      const focusSearch = () => {
+        if (view === "cards") toggleView()
+        window.setTimeout(() => document.getElementById("turbo-search")?.focus(), 0)
+      }
+      const scroll = (dir: 1 | -1) => {
+        const bodies = document.querySelectorAll<HTMLElement>("[data-reader-body]")
+        bodies[bodies.length - 1]?.scrollBy({ top: dir * 96, behavior: "smooth" })
+      }
+      ev.preventDefault()
+      switch (action) {
+        case "palette":
+          setPaletteOpen(true)
+          break
+        case "back":
+          nav.back()
+          break
+        case "forward":
+          nav.forward()
+          break
+        case "sidebar":
+          toggleSidebar()
+          break
+        case "search":
+          focusSearch()
+          break
+        case "next": {
           const next = items[Math.min(items.length - 1, idx + 1)]
           if (next) void selectItem(next)
           break
         }
-        case "k":
-        case "ArrowUp": {
-          ev.preventDefault()
+        case "prev": {
           const prev = items[Math.max(0, idx - 1)]
           if (prev) void selectItem(prev)
           break
         }
-        case "s":
+        case "scrollDown":
+          scroll(1)
+          break
+        case "scrollUp":
+          scroll(-1)
+          break
+        case "star":
           if (current) void toggleStar(current.id, !current.starred)
           break
-        case "m":
+        case "read":
           if (current) {
             const row = items.find((i) => i.id === current.id)
-            void toggleRead(current.id, row?.sourceId, !current.read)
+            void toggleRead(current.id, row?.sourceId ?? current.sourceId, !current.read)
           }
           break
-        case "h":
+        case "hide":
           if (current) void hide(current.id)
           break
-        case "o":
+        case "open":
           if (current?.link) void attempt("Opening the article", () => openUrl(current.link!))
           break
-        case "r":
+        case "full":
+          // The reader on screen does the fetch, so its spinner and note show.
+          if (current) window.dispatchEvent(new CustomEvent(LOAD_FULL_EVENT))
+          break
+        case "refresh":
           void refresh()
           break
-        case "a":
+        case "markAll":
           void markAllRead()
           break
-        case "u":
+        case "unread":
           setUnreadOnly((v) => !v)
           break
-        case "d":
+        case "dupes":
           setHideDuplicates((v) => !v)
           break
-        case "z":
+        case "readingMode":
           if (current) setReading((v) => !v)
           break
-        case "t":
+        case "sort":
           setSort((s) => (s === "newest" ? "oldest" : "newest"))
           break
-        case "v":
+        case "view":
           // Home has one layout of its own; the view applies to article lists.
           if (!onHomePage) toggleView()
           break
-        case "g":
+        case "home":
           if (homePrefs.enabled) setAtHome((v) => !v)
           break
-        case "n":
-          ev.preventDefault()
+        case "addFeed":
           setAddOpen(true)
           break
-        case "/":
-          ev.preventDefault()
-          if (view === "cards") toggleView()
-          window.setTimeout(() => document.getElementById("turbo-search")?.focus(), 0)
-          break
-        case "?":
+        case "help":
           setShortcutsOpen((v) => !v)
           break
-        case ",":
+        case "settings":
           setSettingsOpen(true)
-          break
-        case "Escape":
-          if (shortcutsOpen) setShortcutsOpen(false)
-          else if (reading) setReading(false)
-          else if (current) setCurrent(null)
           break
       }
     }
@@ -801,7 +850,7 @@ export default function App() {
           <button
             type="button"
             onClick={toggleView}
-            title={view === "cards" ? "Switch to list view (v)" : "Switch to card view (v)"}
+            title={titled(view === "cards" ? "Switch to list view" : "Switch to card view", "view")}
             aria-label={view === "cards" ? "Switch to list view" : "Switch to card view"}
             className="row grid h-7 w-7 place-items-center text-muted-foreground hover:bg-secondary hover:text-foreground"
           >
@@ -811,7 +860,7 @@ export default function App() {
         <button
           type="button"
           onClick={() => setPaletteOpen(true)}
-          title={`Search feeds, articles and settings (${isMac ? "⌘" : "Ctrl"} K)`}
+          title={titled("Search feeds, articles and settings", "palette")}
           aria-label="Search feeds, articles and settings"
           className="row grid h-7 w-7 place-items-center text-muted-foreground hover:bg-secondary hover:text-foreground"
         >
@@ -848,7 +897,7 @@ export default function App() {
             <>
               <MenuItem
                 icon={<Settings2 size={13} />}
-                hint=","
+                hint={hintFor("settings")}
                 onClick={() => {
                   close()
                   setSettingsOpen(true)
@@ -858,7 +907,7 @@ export default function App() {
               </MenuItem>
               <MenuItem
                 icon={<Keyboard size={13} />}
-                hint="?"
+                hint={hintFor("help")}
                 onClick={() => {
                   close()
                   setShortcutsOpen(true)
@@ -914,18 +963,20 @@ export default function App() {
         </div>
 
         {welcome ? (
-          <Welcome
-            feedCount={sources.length}
-            onDone={() => setWelcome(false)}
-            onAddFeed={() => setAddOpen(true)}
-            onImportOpml={async () => {
-              const added = await pickAndImportOpml()
-              if (added === null) return
-              notify(`Imported ${added} feed${added === 1 ? "" : "s"}.`)
-              await afterImport()
-            }}
-            onSubscribe={subscribeStarters}
-          />
+          <Suspense fallback={null}>
+            <Welcome
+              feedCount={sources.length}
+              onDone={() => setWelcome(false)}
+              onAddFeed={() => setAddOpen(true)}
+              onImportOpml={async () => {
+                const added = await pickAndImportOpml()
+                if (added === null) return
+                notify(`Imported ${added} feed${added === 1 ? "" : "s"}.`)
+                await afterImport()
+              }}
+              onSubscribe={subscribeStarters}
+            />
+          </Suspense>
         ) : onHomePage ? (
           <Home
             prefs={homePrefs}
@@ -1015,61 +1066,72 @@ export default function App() {
         )}
       </div>
 
-      {settingsOpen && (
-        <SettingsPanel
-          groups={groups}
-          sources={sources}
-          homePrefs={homePrefs}
-          onHomePrefs={updateHomePrefs}
-          prefs={prefs}
-          onPrefs={updatePrefs}
-          lastChecked={lastChecked}
-          onSortChanged={afterTreeChange}
-          onHomeChanged={() => {
-              setHomeRevision((n) => n + 1)
-              // A category's layout lives on the group, so reload those too.
-              void loadTree()
+      <Suspense fallback={null}>
+        {settingsOpen && (
+          <SettingsPanel
+            groups={groups}
+            sources={sources}
+            homePrefs={homePrefs}
+            onHomePrefs={updateHomePrefs}
+            prefs={prefs}
+            onPrefs={updatePrefs}
+            lastChecked={lastChecked}
+            onSortChanged={afterTreeChange}
+            onHomeChanged={() => {
+                setHomeRevision((n) => n + 1)
+                // A category's layout lives on the group, so reload those too.
+                void loadTree()
+              }}
+            onClose={() => {
+              setSettingsOpen(false)
+              setSettingsFocus(undefined)
             }}
-          onClose={() => {
-            setSettingsOpen(false)
-            setSettingsFocus(undefined)
-          }}
-          confirm={setPrompt}
-          focus={settingsFocus}
-          onImported={afterImport}
-        />
-      )}
+            confirm={setPrompt}
+            focus={settingsFocus}
+            onImported={afterImport}
+          />
+        )}
 
-      {shortcutsOpen && <Shortcuts onClose={() => setShortcutsOpen(false)} />}
-      {aboutOpen && <AboutDialog onClose={() => setAboutOpen(false)} prefs={prefs} onPrefs={updatePrefs} />}
-      {paletteOpen && (
-        <CommandPalette
-          groups={groups}
-          sources={sources}
-          onClose={() => setPaletteOpen(false)}
-          onFolder={(id) => select("group", id)}
-          onSource={(id) => select("source", id)}
-          onArticle={(it) => {
-            setAtHome(false)
-            void selectItem(it)
-          }}
-          onSetting={(target) => {
-            if (target === "about") setAboutOpen(true)
-            else if (target === "shortcuts") setShortcutsOpen(true)
-            else {
-              setSettingsFocus(target)
+        {shortcutsOpen && (
+          <Shortcuts
+            onClose={() => setShortcutsOpen(false)}
+            onCustomize={() => {
+              setShortcutsOpen(false)
+              setSettingsFocus("keys")
               setSettingsOpen(true)
-            }
-          }}
-          onSearchAll={(q) => {
-            select("all", null)
-            if (view === "cards") toggleView()
-            if (searchTimer.current) window.clearTimeout(searchTimer.current)
-            setSearchInput(q)
-            setSearch(q)
-          }}
-        />
-      )}
+            }}
+          />
+        )}
+        {aboutOpen && <AboutDialog onClose={() => setAboutOpen(false)} prefs={prefs} onPrefs={updatePrefs} />}
+        {paletteOpen && (
+          <CommandPalette
+            groups={groups}
+            sources={sources}
+            onClose={() => setPaletteOpen(false)}
+            onFolder={(id) => select("group", id)}
+            onSource={(id) => select("source", id)}
+            onArticle={(it) => {
+              setAtHome(false)
+              void selectItem(it)
+            }}
+            onSetting={(target) => {
+              if (target === "about") setAboutOpen(true)
+              else if (target === "shortcuts") setShortcutsOpen(true)
+              else {
+                setSettingsFocus(target)
+                setSettingsOpen(true)
+              }
+            }}
+            onSearchAll={(q) => {
+              select("all", null)
+              if (view === "cards") toggleView()
+              if (searchTimer.current) window.clearTimeout(searchTimer.current)
+              setSearchInput(q)
+              setSearch(q)
+            }}
+          />
+        )}
+      </Suspense>
 
       {homeReading && onHomePage && current && (
         <HomeReader

@@ -9,6 +9,9 @@ import "./index.css"
 
 installContextMenu()
 
+// Asked now, while React renders and the fonts load, rather than after.
+const startHidden = api.startHidden().catch(() => false)
+
 ReactDOM.createRoot(document.getElementById("root") as HTMLElement).render(
   <React.StrictMode>
     <ThemeProvider>
@@ -26,7 +29,7 @@ ReactDOM.createRoot(document.getElementById("root") as HTMLElement).render(
  */
 async function reveal() {
   // Started at login with the tray on: stay in the tray until opened.
-  if (await api.startHidden().catch(() => false)) {
+  if (await startHidden) {
     document.getElementById("splash")?.remove()
     return
   }

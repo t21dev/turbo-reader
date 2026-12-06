@@ -37,6 +37,25 @@ test("R1 the paper theme is warm, light, and survives reopening", shot("R1", asy
   assert.equal((await root()).paper, true, "still paper after reopening")
 }))
 
+test("R1b Linen, Nord and Vampire each paint their own page, light or dark", shot("R1b", async () => {
+  await ctx.settings("Appearance")
+  const want = { Linen: ["45 14% 94.5%", false], Nord: ["220 16% 22%", true], Vampire: ["270 22% 8%", true] }
+  for (const [name, [bg, dark]] of Object.entries(want)) {
+    await (await ctx.s.waitFor(() => ctx.s.byText("[role=dialog] button", name), name)).click()
+    await ctx.s.waitFor(async () => (await root()).bg === bg, `${name}'s page colour`)
+    assert.equal((await root()).dark, dark, `${name} is ${dark ? "dark" : "light"}`)
+    await ctx.shot(`reading-R1b-${name.toLowerCase()}`)
+  }
+  await ctx.closeSettings()
+  await ctx.reloadAndCheck()
+  assert.equal((await root()).bg, "270 22% 8%", "Vampire kept after reopening")
+  // back to Paper, which R3 onward expect
+  await ctx.settings("Appearance")
+  await (await ctx.s.byText("[role=dialog] button", "Paper")).click()
+  await ctx.s.waitFor(async () => (await root()).paper, "paper again")
+  await ctx.closeSettings()
+}))
+
 test("R2 every bundled reading font loads from inside the app", shot("R2", async () => {
   const loaded = await ctx.s.execAsync(
     `const done = arguments[arguments.length - 1];
@@ -50,7 +69,7 @@ test("R2 every bundled reading font loads from inside the app", shot("R2", async
 test("R3 picking a font changes the article's font", shot("R3", async () => {
   await ctx.settings("Reading")
   const fonts = await ctx.s.exec(`return [...document.querySelectorAll('[role=radiogroup][aria-label="Article font"] [role=radio]')].map(b => b.textContent)`)
-  assert.equal(fonts.length, 8, "six reading fonts, system serif and mono")
+  assert.equal(fonts.length, 9, "six reading fonts, system serif, mono, and one installed on the computer")
   await ctx.s.exec(`[...document.querySelectorAll('[aria-label="Article font"] [role=radio]')].find(b => b.textContent.includes('Libron')).click()`)
   await ctx.s.waitFor(async () => (await root()).font.startsWith('"Libron"'), "Libron as the article font")
   assert.match((await root()).font, /Segoe UI Emoji.*Noto Color Emoji/, "emoji fall back to the system's colour font")

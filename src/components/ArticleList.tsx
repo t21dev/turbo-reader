@@ -4,6 +4,7 @@ import type { ItemSummary } from "@/lib/api"
 import { cn, relativeTime } from "@/lib/utils"
 import { Menu, MenuItem, MenuSeparator } from "@/components/Menu"
 import { FeedIcon } from "@/components/FeedIcon"
+import { hintFor, titled, useBindings } from "@/lib/keymap"
 
 type Props = {
   items: ItemSummary[]
@@ -264,6 +265,7 @@ export function MarkAllMenu({
   onMarkAllRead: (olderThanDays?: number) => void
   onMarkAllUnread: () => void
 }) {
+  useBindings()
   return (
     <Menu
       label="Mark all as read or unread"
@@ -272,7 +274,7 @@ export function MarkAllMenu({
         <button
           type="button"
           onClick={toggle}
-          title="Mark all as read or unread (a)"
+          title={titled("Mark all as read or unread", "markAll")}
           aria-label="Mark all"
           className={cn(
             "row grid h-7 w-7 place-items-center hover:bg-secondary hover:text-foreground",
@@ -294,7 +296,7 @@ export function MarkAllMenu({
               close()
               onMarkAllRead()
             }}
-            hint="A"
+            hint={hintFor("markAll").toUpperCase()}
           >
             All articles
           </MenuItem>

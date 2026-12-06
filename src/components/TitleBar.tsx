@@ -4,6 +4,7 @@ import { openUrl } from "@tauri-apps/plugin-opener"
 import { ArrowUpCircle, PanelLeftClose, PanelLeftOpen, RefreshCw } from "lucide-react"
 import { isMac } from "@/lib/platform"
 import { cn } from "@/lib/utils"
+import { titled, useBindings } from "@/lib/keymap"
 
 const appWindow = getCurrentWindow()
 
@@ -29,6 +30,7 @@ export function TitleBar({
   /** Fetch every feed now; sits beside the unread count. */
   onRefresh?: () => void
 }) {
+  useBindings()
   const [isMaximized, setIsMaximized] = useState(false)
   const [isFullscreen, setIsFullscreen] = useState(false)
 
@@ -118,7 +120,7 @@ export function TitleBar({
         <button
           type="button"
           onClick={onToggleSidebar}
-          title={sidebarOpen ? "Hide sidebar (Ctrl+B)" : "Show sidebar (Ctrl+B)"}
+          title={titled(sidebarOpen ? "Hide sidebar" : "Show sidebar", "sidebar")}
           aria-label="Toggle sidebar"
           className="row grid h-7 w-7 place-items-center text-muted-foreground hover:bg-secondary hover:text-foreground"
         >
@@ -140,7 +142,7 @@ export function TitleBar({
               type="button"
               onClick={onRefresh}
               disabled={busy}
-              title="Refresh all feeds (r)"
+              title={titled("Refresh all feeds", "refresh")}
               aria-label="Refresh all feeds"
               className="row pointer-events-auto grid h-7 w-7 place-items-center text-muted-foreground hover:bg-secondary hover:text-foreground disabled:opacity-60"
             >

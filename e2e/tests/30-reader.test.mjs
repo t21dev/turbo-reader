@@ -145,7 +145,11 @@ test("C7 font, size, width and direction apply to the article", shot("C7", async
   await ctx.s.press("Escape")
 
   await ctx.more("Line width")
-  await (await ctx.s.waitFor(() => ctx.s.byText('[role="menu"] button', "Wide"), "Wide")).click()
+  // exactly "Wide": the installed-font list can hold a "Wide Latin"
+  await ctx.s.waitFor(
+    () => ctx.s.exec(`const b = [...document.querySelectorAll('[role="menu"] button')].find(b => b.textContent.trim() === 'Wide'); b?.click(); return !!b`),
+    "Wide",
+  )
   await ctx.s.waitFor(async () => parseFloat((await style()).width) > parseFloat(before.width), "a wider column")
   await ctx.s.press("Escape")
 

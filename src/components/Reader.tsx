@@ -1,10 +1,15 @@
 import { useEffect, useRef, useState } from "react"
-import { ArrowLeft, Check, Circle, CircleDot, Download, ExternalLink, EyeOff, FileDown, Globe, Link2, Loader2, MoreHorizontal, Printer, QrCode, Share2, Star, Type, BookOpen, Minimize2, AlertCircle, X } from "lucide-react"
+import { ArrowLeft, Check, Monitor, RotateCcw, Circle, CircleDot, Download, ExternalLink, EyeOff, FileDown, Globe, Link2, Loader2, MoreHorizontal, Printer, QrCode, Share2, Star, Type, BookOpen, Minimize2, AlertCircle, X } from "lucide-react"
 import { openUrl } from "@tauri-apps/plugin-opener"
 import { Lightbox } from "@/components/Lightbox"
 import { save as saveDialog } from "@tauri-apps/plugin-dialog"
 import { api, type ItemFull } from "@/lib/api"
-import { READER_FONTS, READER_SIZES, useTheme, type LineWidth } from "@/lib/theme"
+import { READER_FONTS, READER_SIZES, readingStyle, systemStack, useTheme, type LineWidth, type Reading } from "@/lib/theme"
+import { SystemFontList } from "@/components/SystemFonts"
+import { hintFor, titled, useBindings } from "@/lib/keymap"
+
+/** Fired by the full-article shortcut; the reader on screen loads it. */
+export const LOAD_FULL_EVENT = "turbo-load-full"
 import { EXIT_MS, motionOff } from "@/lib/presence"
 import { videoId } from "@/lib/youtube"
 import { VideoBlock } from "@/components/VideoBlock"
@@ -41,7 +46,21 @@ export function Reader({
   onToggleReading,
 }: Props) {
   const theme = useTheme()
+  useBindings()
   const body = useRef<HTMLDivElement>(null)
+  // Whether the typography choices in the menu apply to every feed or to this
+  // article's feed alone. Issue #8. Opens on "This feed" for a feed that
+  // already has settings of its own.
+  const sourceId = item?.sourceId ?? null
+  const ownSettings = sourceId !== null && theme.feeds[String(sourceId)] !== undefined
+  const [feedScope, setFeedScope] = useState(ownSettings)
+  useEffect(() => setFeedScope(ownSettings), [sourceId, ownSettings])
+  const articleReading = theme.readingFor(sourceId)
+  const shownReading: Reading = feedScope ? articleReading : theme.readingFor(null)
+  function setReading<K extends keyof Reading>(key: K, value: Reading[K]) {
+    if (feedScope && sourceId !== null) theme.setFeed(sourceId, key, value)
+    else theme.set(key, value as never)
+  }
   const [loadingFull, setLoadingFull] = useState(false)
   const [note, setNoteText] = useState<string | null>(null)
   const [noteError, setNoteError] = useState(false)
@@ -102,6 +121,14 @@ export function Reader({
     void loadFull(true)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [item?.id, item?.loadFull])
+
+  // The full-article shortcut, from the window's key handler.
+  const loadFullRef = useRef<() => void>(() => undefined)
+  useEffect(() => {
+    const on = () => loadFullRef.current()
+    window.addEventListener(LOAD_FULL_EVENT, on)
+    return () => window.removeEventListener(LOAD_FULL_EVENT, on)
+  }, [])
 
   // The toast fades out on its own rather than blinking away at 2.6s.
   useEffect(() => {
@@ -179,6 +206,10 @@ export function Reader({
     }
   }
 
+  loadFullRef.current = () => {
+    if (item?.link && !loadingFull) void loadFull()
+  }
+
   async function saveMarkdown() {
     if (!item) return
     try {
@@ -234,14 +265,14 @@ export function Reader({
         <div className="flex-1" />
 
         <ToolButton
-          label={item.read ? "Mark as unread (m)" : "Mark as read (m)"}
+          label={titled(item.read ? "Mark as unread" : "Mark as read", "read")}
           onClick={() => onToggleRead(item)}
         >
           {item.read ? <Circle size={14} /> : <CircleDot size={14} className="text-system" />}
         </ToolButton>
 
         <ToolButton
-          label={item.starred ? "Unstar (s)" : "Star (s)"}
+          label={titled(item.starred ? "Unstar" : "Star", "star")}
           onClick={() => onStar(item)}
         >
           <Star size={14} className={item.starred ? "fill-starred text-starred" : undefined} />
@@ -249,7 +280,7 @@ export function Reader({
 
         {onToggleReading && (
           <ToolButton
-            label={reading ? "Leave reading mode (z)" : "Reading mode (z)"}
+            label={titled(reading ? "Leave reading mode" : "Reading mode", "readingMode")}
             onClick={onToggleReading}
           >
             {reading ? <Minimize2 size={14} className="text-system" /> : <BookOpen size={14} />}
@@ -257,7 +288,7 @@ export function Reader({
         )}
 
         <ToolButton
-          label="Load full content (f)"
+          label={titled("Load full content", "full")}
           onClick={() => void loadFull()}
           disabled={loadingFull || !item.link}
         >
@@ -269,7 +300,7 @@ export function Reader({
         </ToolButton>
 
         {item.link && (
-          <ToolButton label="Open in browser (o)" onClick={() => void openUrl(item.link!)}>
+          <ToolButton label={titled("Open in browser", "open")} onClick={() => void openUrl(item.link!)}>
             <Globe size={14} />
           </ToolButton>
         )}
@@ -300,7 +331,7 @@ export function Reader({
                   close()
                   if (item.link) void openUrl(item.link)
                 }}
-                hint="O"
+                hint={hintFor("open").toUpperCase()}
               >
                 Open externally
               </MenuItem>
@@ -356,23 +387,73 @@ export function Reader({
 
               <MenuSeparator />
 
+              <p className="px-2 pb-1 pt-1.5 text-[11px] font-medium uppercase tracking-wider text-subtle">
+                Typography applies to
+              </p>
+              <div
+                role="radiogroup"
+                aria-label="Typography applies to"
+                className="mx-1 mb-1 grid grid-cols-2 gap-0.5 rounded-lg border border-border bg-background p-[2px]"
+              >
+                {([false, true] as const).map((feed) => (
+                  <button
+                    key={String(feed)}
+                    type="button"
+                    role="radio"
+                    aria-checked={feedScope === feed}
+                    onClick={() => setFeedScope(feed)}
+                    title={feed ? `Only articles from ${item.sourceName}` : "Every feed without settings of its own"}
+                    className={cn(
+                      "flex h-7 items-center justify-center rounded-md px-2 text-[11.5px] font-medium",
+                      "transition-[background-color,color] duration-150 ease-out",
+                      "focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring/50",
+                      feedScope === feed ? "bg-elevated text-foreground" : "text-subtle hover:text-muted-foreground",
+                    )}
+                  >
+                    {feed ? "This feed" : "All feeds"}
+                  </button>
+                ))}
+              </div>
+
               <MenuGroup icon={<Type size={13} />} label="Font">
                 <MenuChoices
-                  value={theme.font}
-                  onChange={(v) => theme.set("font", v)}
-                  options={READER_FONTS.map((f) => ({
-                    value: f.key,
-                    label: f.label,
-                    style: { fontFamily: f.stack },
-                  }))}
+                  value={shownReading.font}
+                  onChange={(v) => setReading("font", v)}
+                  options={[
+                    ...READER_FONTS.map((f) => ({
+                      value: f.key,
+                      label: f.label,
+                      style: { fontFamily: f.stack },
+                    })),
+                    ...(shownReading.systemFont
+                      ? [
+                          {
+                            value: "system" as const,
+                            label: shownReading.systemFont,
+                            style: { fontFamily: systemStack(shownReading.systemFont) },
+                          },
+                        ]
+                      : []),
+                  ]}
+                />
+              </MenuGroup>
+
+              <MenuGroup icon={<Monitor size={13} />} label="Installed fonts">
+                <SystemFontList
+                  compact
+                  value={shownReading.font === "system" ? shownReading.systemFont : ""}
+                  onPick={(family) => {
+                    setReading("systemFont", family)
+                    setReading("font", "system")
+                  }}
                 />
               </MenuGroup>
 
               <MenuGroup icon={<span className="text-[11px] font-semibold">Aa</span>} label="Font size">
                 <MenuChoices
                   columns={5}
-                  value={theme.fontSize}
-                  onChange={(v) => theme.set("fontSize", v)}
+                  value={shownReading.fontSize}
+                  onChange={(v) => setReading("fontSize", v)}
                   options={READER_SIZES.map((size, i) => ({
                     value: size,
                     label: "Aa",
@@ -384,8 +465,8 @@ export function Reader({
               <MenuGroup icon={<span className="text-[11px]">↔</span>} label="Line width">
                 <MenuChoices
                   columns={3}
-                  value={theme.lineWidth}
-                  onChange={(v) => theme.set("lineWidth", v as LineWidth)}
+                  value={shownReading.lineWidth}
+                  onChange={(v) => setReading("lineWidth", v as LineWidth)}
                   options={[
                     { value: "narrow", label: "Narrow" },
                     { value: "normal", label: "Normal" },
@@ -397,14 +478,26 @@ export function Reader({
               <MenuGroup icon={<span className="text-[11px]">¶</span>} label="Text direction">
                 <MenuChoices
                   columns={2}
-                  value={theme.direction}
-                  onChange={(v) => theme.set("direction", v)}
+                  value={shownReading.direction}
+                  onChange={(v) => setReading("direction", v)}
                   options={[
                     { value: "ltr", label: "Left to right" },
                     { value: "rtl", label: "Right to left" },
                   ]}
                 />
               </MenuGroup>
+
+              {feedScope && ownSettings && (
+                <MenuItem
+                  icon={<RotateCcw size={13} />}
+                  onClick={() => {
+                    if (sourceId !== null) theme.clearFeed(sourceId)
+                    setFeedScope(false)
+                  }}
+                >
+                  Use the global settings here
+                </MenuItem>
+              )}
 
               <MenuSeparator />
 
@@ -431,11 +524,11 @@ export function Reader({
         )}
       </header>
 
-      <div ref={body} key={item.id} className="animate-rise min-h-0 flex-1 overflow-y-auto">
+      <div ref={body} key={item.id} data-reader-body className="animate-rise min-h-0 flex-1 overflow-y-auto">
         <article
           className="reader-column mx-auto px-7 py-8"
-          dir={theme.direction}
-          style={{ maxWidth: "var(--reader-width)" }}
+          dir={articleReading.direction}
+          style={{ ...(ownSettings ? readingStyle(articleReading) : undefined), maxWidth: "var(--reader-width)" }}
         >
           <h1 className="text-[1.6rem] font-semibold leading-tight tracking-tight">{item.title}</h1>
           <p className="no-print mt-2 text-[12px] text-subtle">

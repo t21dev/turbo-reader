@@ -19,6 +19,7 @@ const A = "appearance" as const
 const R = "reading" as const
 const H = "home" as const
 const F = "feeds" as const
+const K = "keys" as const
 const S = "storage" as const
 const B = "background" as const
 const G = "agents" as const
@@ -27,10 +28,13 @@ const G = "agents" as const
     in Settings both read this, so a new setting goes here too. */
 export const SETTINGS_INDEX: SettingEntry[] = [
   // Appearance
-  { label: "Theme", place: "Appearance", keywords: "light dark paper system mode colour color scheme", target: A },
+  { label: "Theme", place: "Appearance", keywords: "light dark paper linen nord vampire system mode colour color scheme", target: A },
   { label: "Dark mode", place: "Appearance", keywords: "theme night black", target: A, anchor: "Theme" },
   { label: "Light mode", place: "Appearance", keywords: "theme day white bright", target: A, anchor: "Theme" },
   { label: "Paper theme", place: "Appearance", keywords: "warm reading sepia cream", target: A, anchor: "Theme" },
+  { label: "Linen theme", place: "Appearance", keywords: "light soft grey beige off-white", target: A, anchor: "Theme" },
+  { label: "Nord theme", place: "Appearance", keywords: "dark blue grey cool arctic polar", target: A, anchor: "Theme" },
+  { label: "Vampire theme", place: "Appearance", keywords: "dark purple black gothic night", target: A, anchor: "Theme" },
   { label: "Accent colour", place: "Appearance", keywords: "color highlight custom hex picker", target: A, anchor: "Accent" },
   { label: "Interface size", place: "Appearance", keywords: "zoom scale bigger smaller ui text size", target: A },
   { label: "Density", place: "Appearance", keywords: "compact comfortable spacing rows", target: A },
@@ -41,6 +45,8 @@ export const SETTINGS_INDEX: SettingEntry[] = [
   { label: "Article text size", place: "Reading", keywords: "font size bigger smaller", target: R },
   { label: "Line width", place: "Reading", keywords: "measure column narrow wide", target: R },
   { label: "Text direction", place: "Reading", keywords: "rtl ltr right to left arabic hebrew", target: R },
+  { label: "Installed fonts", place: "Reading", keywords: "system font custom typeface computer local", target: R, anchor: "Article font" },
+  { label: "Reading settings per feed", place: "Reading", keywords: "feed own font size direction rtl language", target: R, anchor: "Feeds with their own settings" },
   // Home
   { label: "Show the home page", place: "Home", keywords: "start page landing dashboard", target: H },
   { label: "Home sections", place: "Home", keywords: "order glance search pinned categories reorder", target: H, anchor: "Sections" },
@@ -62,6 +68,8 @@ export const SETTINGS_INDEX: SettingEntry[] = [
   { label: "Import OPML", place: "Feeds", keywords: "subscriptions migrate add feeds", target: F, anchor: "OPML" },
   { label: "Export OPML", place: "Feeds", keywords: "backup subscriptions save feeds", target: F, anchor: "OPML" },
   { label: "Library stats", place: "Feeds", keywords: "count articles unread starred", target: F, anchor: "Library" },
+  // Shortcuts
+  { label: "Change keyboard shortcuts", place: "Shortcuts", keywords: "keys hotkeys keybindings rebind remap custom keyboard arrows", target: K },
   // Storage
   { label: "Compact the database", place: "Storage", keywords: "vacuum space disk size", target: S },
   { label: "Downloaded full articles", place: "Storage", keywords: "full content space remove", target: S },

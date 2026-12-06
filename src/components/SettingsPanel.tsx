@@ -1,22 +1,26 @@
 import { useEffect, useRef, useState } from "react"
 import {
-  X,
-  Download,
-  Upload,
-  Monitor,
-  Sun,
-  Moon,
-  BookOpen,
-  RotateCcw,
-  Pipette,
-  Palette,
-  Type,
-  Home as HomeIcon,
-  Rss,
-  HardDrive,
   BellRing,
+  BookOpen,
   Bot,
+  Download,
+  Feather,
+  HardDrive,
+  Home as HomeIcon,
+  Keyboard,
+  Monitor,
+  Moon,
+  MoonStar,
+  Palette,
+  Pipette,
+  RotateCcw,
+  Rss,
   Search,
+  Snowflake,
+  Sun,
+  Type,
+  Upload,
+  X,
 } from "lucide-react"
 import { save as saveDialog } from "@tauri-apps/plugin-dialog"
 import { api, type Group, type Source, type Stats } from "@/lib/api"
@@ -27,6 +31,7 @@ import { HomeSettings } from "@/components/HomeSettings"
 import { BackgroundPrefs } from "@/components/BackgroundPrefs"
 import { AgentSettings } from "@/components/AgentSettings"
 import { StorageSettings } from "@/components/StorageSettings"
+import { ShortcutSettings } from "@/components/ShortcutSettings"
 import type { PromptSpec } from "@/components/Prompt"
 import {
   ACCENTS,
@@ -35,23 +40,27 @@ import {
   normalizeHex,
   READER_FONTS,
   READER_SIZES,
+  systemStack,
   useTheme,
   type AccentKey,
+  type FeedReading,
   type Mode,
 } from "@/lib/theme"
+import { SystemFontList } from "@/components/SystemFonts"
 import { UI_SCALES, setScale, useScale } from "@/lib/scale"
 import { useDismissible } from "@/lib/presence"
 import { cn } from "@/lib/utils"
 import { fuzzyFilter } from "@/lib/fuzzy"
 import { SETTINGS_INDEX, type SettingEntry } from "@/lib/settingsIndex"
 
-export type SettingsTab = "appearance" | "reading" | "home" | "feeds" | "storage" | "background" | "agents"
+export type SettingsTab = "appearance" | "reading" | "home" | "feeds" | "keys" | "storage" | "background" | "agents"
 
 const TABS: { key: SettingsTab; label: string; icon: React.ReactNode }[] = [
   { key: "appearance", label: "Appearance", icon: <Palette size={14} /> },
   { key: "reading", label: "Reading", icon: <Type size={14} /> },
   { key: "home", label: "Home", icon: <HomeIcon size={14} /> },
   { key: "feeds", label: "Feeds", icon: <Rss size={14} /> },
+  { key: "keys", label: "Shortcuts", icon: <Keyboard size={14} /> },
   { key: "storage", label: "Storage", icon: <HardDrive size={14} /> },
   { key: "background", label: "Background", icon: <BellRing size={14} /> },
   { key: "agents", label: "AI agents", icon: <Bot size={14} /> },
@@ -79,6 +88,55 @@ function Section({
       {title && <h3 className="mb-3 text-[11px] font-medium uppercase tracking-wider text-subtle">{title}</h3>}
       {children}
     </section>
+  )
+}
+
+/** A feed's own reading settings in a few words: "Vazirmatn · 112% · Right to left". */
+function describeReading(r: FeedReading): string {
+  const parts: string[] = []
+  if (r.font === "system") parts.push(r.systemFont || "Installed font")
+  else if (r.font) parts.push(READER_FONTS.find((f) => f.key === r.font)?.label ?? r.font)
+  if (r.fontSize) parts.push(`${Math.round(r.fontSize * 100)}%`)
+  if (r.lineWidth) parts.push(`${r.lineWidth[0].toUpperCase()}${r.lineWidth.slice(1)} lines`)
+  if (r.direction) parts.push(r.direction === "rtl" ? "Right to left" : "Left to right")
+  return parts.join(" · ")
+}
+
+/** Feeds that read differently from the global settings, set from the
+    article's menu (issue #8), each with a way back to the global settings. */
+function FeedReadingList({ sources }: { sources: Source[] }) {
+  const theme = useTheme()
+  const rows = Object.entries(theme.feeds)
+    .map(([id, r]) => ({ id: Number(id), r, name: sources.find((s) => s.id === Number(id))?.name }))
+    .filter((x) => x.name !== undefined)
+  return (
+    <Field label="Feeds with their own settings">
+      {rows.length === 0 ? (
+        <p className="text-[11.5px] leading-relaxed text-subtle">
+          None yet. In an article, open ··· and switch Typography to This feed to give its feed settings of
+          its own.
+        </p>
+      ) : (
+        <ul className="space-y-0.5">
+          {rows.map((x) => (
+            <li key={x.id} className="flex items-center gap-3 rounded-lg px-2.5 py-1.5 hover:bg-secondary">
+              <span className="min-w-0 flex-1">
+                <span className="block truncate text-[12.5px] text-foreground">{x.name}</span>
+                <span className="block truncate text-[11px] text-subtle">{describeReading(x.r)}</span>
+              </span>
+              <button
+                type="button"
+                onClick={() => theme.clearFeed(x.id)}
+                title={`Read ${x.name} with the global settings`}
+                className="row h-7 shrink-0 px-2.5 text-[12px] text-muted-foreground hover:bg-elevated hover:text-foreground"
+              >
+                Reset
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </Field>
   )
 }
 
@@ -162,17 +220,20 @@ function Field({ label, children }: { label: string; children: React.ReactNode }
 function Segmented<T extends string | number>({
   value,
   options,
+  columns,
   onChange,
 }: {
   value: T
   options: { value: T; label: React.ReactNode; title?: string; style?: React.CSSProperties }[]
+  /** Wrap onto more rows past this many; one row by default. */
+  columns?: number
   onChange: (v: T) => void
 }) {
   return (
     <div
       role="radiogroup"
       className="grid gap-0.5 rounded-lg border border-border bg-background p-[3px]"
-      style={{ gridTemplateColumns: `repeat(${options.length}, minmax(0, 1fr))` }}
+      style={{ gridTemplateColumns: `repeat(${columns ?? options.length}, minmax(0, 1fr))` }}
     >
       {options.map((o) => (
         <button
@@ -312,6 +373,30 @@ export function SettingsPanel({
       ),
     },
     {
+      value: "linen",
+      label: (
+        <>
+          <Feather size={13} /> Linen
+        </>
+      ),
+    },
+    {
+      value: "nord",
+      label: (
+        <>
+          <Snowflake size={13} /> Nord
+        </>
+      ),
+    },
+    {
+      value: "vampire",
+      label: (
+        <>
+          <MoonStar size={13} /> Vampire
+        </>
+      ),
+    },
+    {
       value: "system",
       label: (
         <>
@@ -358,6 +443,8 @@ export function SettingsPanel({
   // Search within Settings: the tabs give way to the settings that match, and
   // choosing one opens its tab and points at it.
   const [query, setQuery] = useState("")
+  // The installed-font list under the font cards, opened from the ninth card.
+  const [fontListOpen, setFontListOpen] = useState(false)
   const found = query.trim()
     ? fuzzyFilter(
         query,
@@ -514,7 +601,8 @@ export function SettingsPanel({
                       title: "Reset appearance?",
                       detail:
                         "Theme, accent, density, animations and reading settings go back to their " +
-                        "defaults. Your feeds and articles are not touched.",
+                        "defaults, and feeds with reading settings of their own follow them again. " +
+                        "Your feeds and articles are not touched.",
                       confirmLabel: "Reset",
                       destructive: true,
                       onConfirm: () => theme.reset(),
@@ -546,7 +634,7 @@ export function SettingsPanel({
           >
         <Section hidden={tab !== "appearance"}>
           <Field label="Theme">
-            <Segmented value={theme.mode} options={modes} onChange={(v) => theme.set("mode", v)} />
+            <Segmented value={theme.mode} options={modes} columns={4} onChange={(v) => theme.set("mode", v)} />
           </Field>
 
           <Field label="Accent">
@@ -638,7 +726,51 @@ export function SettingsPanel({
                   </span>
                 </button>
               ))}
+              <button
+                type="button"
+                role="radio"
+                aria-checked={theme.font === "system"}
+                aria-expanded={fontListOpen}
+                onClick={() => {
+                  if (theme.systemFont) theme.set("font", "system")
+                  setFontListOpen((v) => !v || !theme.systemFont)
+                }}
+                title="Use a font installed on this computer"
+                className={cn(
+                  "row flex items-baseline gap-2 border px-2.5 py-2 text-left transition-colors duration-150",
+                  theme.font === "system"
+                    ? "border-system bg-elevated text-foreground"
+                    : "border-border text-muted-foreground hover:bg-secondary",
+                )}
+              >
+                <span
+                  className="text-[17px] leading-none"
+                  style={theme.systemFont ? { fontFamily: systemStack(theme.systemFont) } : undefined}
+                >
+                  Aa
+                </span>
+                <span className="min-w-0">
+                  <span
+                    className="block truncate text-[12px] font-medium"
+                    style={theme.systemFont ? { fontFamily: systemStack(theme.systemFont) } : undefined}
+                  >
+                    {theme.systemFont || "From this computer"}
+                  </span>
+                  <span className="block truncate text-[10.5px] text-subtle">
+                    {theme.systemFont ? "Installed font · Change" : "Any installed font"}
+                  </span>
+                </span>
+              </button>
             </div>
+            {fontListOpen && (
+              <SystemFontList
+                value={theme.font === "system" ? theme.systemFont : ""}
+                onPick={(family) => {
+                  theme.set("systemFont", family)
+                  theme.set("font", "system")
+                }}
+              />
+            )}
           </Field>
 
           <Field label="Article text size">
@@ -676,6 +808,8 @@ export function SettingsPanel({
               ]}
             />
           </Field>
+
+          <FeedReadingList sources={sources} />
         </Section>
 
         <Section id="settings-home" hidden={tab !== "home"}>
@@ -796,6 +930,10 @@ export function SettingsPanel({
             </dl>
           </Section>
         )}
+
+        <Section hidden={tab !== "keys"}>
+          <ShortcutSettings />
+        </Section>
 
         <Section hidden={tab !== "storage"}>
           <StorageSettings

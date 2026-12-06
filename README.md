@@ -160,16 +160,16 @@ fn geolocation_cannot_survive_sanitising() {
 - Reading mode on `z`: the article alone, with the sidebar and list out of the way
 - Copy link, save as Markdown, save as PDF, QR code to a phone
 - Hide an article, or mark all as read from 1, 3 or 7 days back
-- Keyboard first, with a shortcut sheet on `?`
+- Keyboard first, with a shortcut sheet on `?` and every key changeable in Settings
 - Settings > Storage shows what the library and the webview take on disk, and frees it: compact the database, drop downloaded full articles, delete old read articles (starred and unread stay), or clear the webview cache
 - Checks for a new release at launch and shows it in the title bar (can be switched off), plus a manual check in Settings
 
 **Appearance**
-- Light, dark, paper (a warm, low-contrast page for long reading), or follow the system
+- Light, dark, paper (a warm, low-contrast page for long reading), linen (a crisp, soft light page), nord (cool blue-grey), vampire (deep purple night), or follow the system
 - Seven accent colours, or any colour you pick
 - Comfortable and compact density
 - Four interface sizes, on `Ctrl` `+` / `-` / `0`
-- Six open-source reading fonts, bundled so they work offline: Geist, [Libron](https://github.com/nicoverbruggen/libron), Literata, Source Serif 4, Merriweather and Atkinson Hyperlegible Next, plus the system serif and a mono. Other scripts and emoji fall back to the system's own fonts
+- Six open-source reading fonts, bundled so they work offline: Geist, [Libron](https://github.com/nicoverbruggen/libron), Literata, Source Serif 4, Merriweather and Atkinson Hyperlegible Next, plus the system serif, a mono, and any font installed on your computer. Other scripts and emoji fall back to the system's own fonts. Font, size, width and direction can also be set per feed
 - Article text size, line width and text direction
 - Animations you can switch off
 

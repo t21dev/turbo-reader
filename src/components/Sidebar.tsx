@@ -5,6 +5,7 @@ import type { Target } from "@/components/SidebarMenus"
 import type { Group, Scope, Source } from "@/lib/api"
 import { cn, hostOf } from "@/lib/utils"
 import { FeedIcon } from "@/components/FeedIcon"
+import { titled, useBindings } from "@/lib/keymap"
 
 type Props = {
   atHome: boolean
@@ -129,6 +130,7 @@ function Retryable({
 }
 
 export function Sidebar(props: Props) {
+  useBindings()
   const {
     atHome,
     homeEnabled,
@@ -168,7 +170,7 @@ export function Sidebar(props: Props) {
             active={atHome}
             icon={<HomeIcon size={14} />}
             label="Home"
-            title="What happened since you last looked (g)"
+            title={titled("What happened since you last looked", "home")}
             onClick={onHome}
           />
         )}
@@ -209,7 +211,7 @@ export function Sidebar(props: Props) {
           <button
             type="button"
             onClick={onAddFeed}
-            title="Add feed (n)"
+            title={titled("Add feed", "addFeed")}
             className="row grid h-6 w-6 place-items-center text-subtle hover:bg-secondary hover:text-foreground"
           >
             <Plus size={13} />

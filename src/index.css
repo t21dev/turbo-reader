@@ -21,7 +21,7 @@
 @custom-variant hover (&:hover);
 
 /* Colour tokens. The palettes are HSL triples on plain variables (:root,
-   .paper, .dark below), and the runtime accent rewrites --system, --unread
+   .paper, .dark, .linen, .nord, .vampire below), and the runtime accent rewrites --system, --unread
    and --ring on <html>. `inline` makes every utility read the triple where it
    is used, as v3 did, so opacity modifiers (bg-system/10) and local overrides
    keep working. */
@@ -287,6 +287,83 @@
     --unread: 215 90% 68%;
     --starred: 38 92% 60%;
     --system: 215 90% 68%;
+  }
+
+  /* Linen: a light palette like Paper, but crisp rather than warm. A pale
+     grey-beige page with cool slate ink. Light accents. */
+  .linen {
+    --background: 45 14% 94.5%;
+    --foreground: 220 9% 16%;
+    --card: 45 20% 97.5%;
+    --card-foreground: 220 9% 16%;
+    --popover: 45 22% 98%;
+    --popover-foreground: 220 9% 16%;
+    --elevated: 43 10% 88.5%;
+    --primary: 220 9% 16%;
+    --primary-foreground: 45 22% 98%;
+    --secondary: 44 12% 90.5%;
+    --secondary-foreground: 220 9% 16%;
+    --muted: 44 12% 90.5%;
+    --muted-foreground: 220 6% 38%;
+    --subtle: 40 5% 52%;
+    --accent: 44 12% 91%;
+    --accent-foreground: 220 9% 16%;
+    --border: 42 10% 84%;
+    --input: 42 9% 79%;
+    --ring: 220 6% 42%;
+  }
+
+  /* Nord: the Nord colour scheme's Polar Night greys under its Snow Storm
+     text. Set with .dark, so it overrides the dark palette and keeps the
+     dark accents. Its own red and yellow for delete and the star. */
+  .nord {
+    --background: 220 16% 22%;
+    --foreground: 218 27% 92%;
+    --card: 220 16% 24.5%;
+    --card-foreground: 218 27% 92%;
+    --popover: 221 16% 26%;
+    --popover-foreground: 218 27% 92%;
+    --elevated: 220 16% 30.5%;
+    --primary: 218 27% 92%;
+    --primary-foreground: 220 16% 20%;
+    --secondary: 221 16% 27.5%;
+    --secondary-foreground: 218 27% 92%;
+    --muted: 221 16% 27.5%;
+    --muted-foreground: 219 18% 72%;
+    --subtle: 219 12% 56%;
+    --accent: 221 16% 27%;
+    --accent-foreground: 218 27% 92%;
+    --destructive: 354 48% 62%;
+    --border: 220 16% 29%;
+    --input: 220 16% 33%;
+    --ring: 193 43% 67%;
+    --starred: 40 71% 73%;
+  }
+
+  /* Vampire: near-black with a deep purple cast and lilac text. Set with
+     .dark, like Nord. A blood red for delete. */
+  .vampire {
+    --background: 270 22% 8%;
+    --foreground: 280 20% 92%;
+    --card: 272 22% 10.5%;
+    --card-foreground: 280 20% 92%;
+    --popover: 272 22% 12%;
+    --popover-foreground: 280 20% 92%;
+    --elevated: 274 20% 16.5%;
+    --primary: 280 20% 92%;
+    --primary-foreground: 270 22% 8%;
+    --secondary: 273 20% 14.5%;
+    --secondary-foreground: 280 20% 92%;
+    --muted: 273 20% 14.5%;
+    --muted-foreground: 275 12% 66%;
+    --subtle: 275 9% 47%;
+    --accent: 273 20% 13.5%;
+    --accent-foreground: 280 20% 92%;
+    --destructive: 352 85% 62%;
+    --border: 273 18% 17%;
+    --input: 273 17% 21%;
+    --ring: 280 40% 70%;
+    --starred: 45 90% 62%;
   }
 }
 

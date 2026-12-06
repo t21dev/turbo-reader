@@ -73,6 +73,8 @@ windows = { version = "0.62", features = [
   "ApplicationModel",
   "ApplicationModel_Activation",
   "Foundation",
+  # The installed font families, for the reader's font list. See src/fonts.rs.
+  "Win32_Graphics_DirectWrite",
 ] }
 tauri-winrt-notification = "0.8"
 # The webview's right-click menu is trimmed through WebView2 itself. Both are
