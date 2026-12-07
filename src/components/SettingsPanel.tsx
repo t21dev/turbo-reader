@@ -52,6 +52,7 @@ import { useDismissible } from "@/lib/presence"
 import { cn } from "@/lib/utils"
 import { fuzzyFilter } from "@/lib/fuzzy"
 import { SETTINGS_INDEX, type SettingEntry } from "@/lib/settingsIndex"
+import { hintFor, useBindings } from "@/lib/keymap"
 
 export type SettingsTab = "appearance" | "reading" | "home" | "feeds" | "keys" | "storage" | "background" | "agents"
 
@@ -298,6 +299,8 @@ export function SettingsPanel({
   }
   const theme = useTheme()
   const scale = useScale()
+  // The hint under "After Mark all as read" names the key in use now.
+  useBindings()
   const [stats, setStats] = useState<Stats | null>(null)
   const [busy, setBusy] = useState<string | null>(null)
   const [note, setNote] = useState<string | null>(null)
@@ -871,6 +874,29 @@ export function SettingsPanel({
                 { value: "alpha", label: "Alphabetical" },
               ]}
             />
+          </Field>
+
+          <Field label="After Mark all as read">
+            <Segmented
+              value={prefs.afterMarkAll}
+              onChange={(v) => onPrefs({ ...prefs, afterMarkAll: v })}
+              options={[
+                { value: "stay", label: "Stay here" },
+                { value: "next", label: "Next unread feed" },
+              ]}
+            />
+            <p className="mt-1.5 text-[11px] leading-relaxed text-subtle">
+              {prefs.afterMarkAll === "next"
+                ? "Marking a feed read opens the next feed in the sidebar with unread articles. In a folder, the next folder."
+                : hintFor("nextFeed") ? (
+                    <>
+                      Or press <kbd className="font-mono text-foreground">{hintFor("nextFeed")}</kbd> for the
+                      next unread feed at any time.
+                    </>
+                  ) : (
+                    "Stays on the feed you marked read."
+                  )}
+            </p>
           </Field>
 
           <Field label="YouTube videos">

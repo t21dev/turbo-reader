@@ -19,6 +19,10 @@ export type ActionId =
   | "prev"
   | "scrollDown"
   | "scrollUp"
+  | "pageDown"
+  | "pageUp"
+  | "nextFeed"
+  | "prevFeed"
   | "back"
   | "forward"
   | "sidebar"
@@ -58,6 +62,10 @@ export const ACTIONS: Action[] = [
   { id: "prev", group: "Moving around", label: "Previous article", detail: "Opens the article above the one open now.", where: "Article lists", defaults: ["k", "ArrowUp"] },
   { id: "scrollDown", group: "Moving around", label: "Scroll the article down", detail: "Scrolls the open article a few lines. Free ↓ from Next article to use it here.", where: "Article open", defaults: [] },
   { id: "scrollUp", group: "Moving around", label: "Scroll the article up", detail: "Scrolls the open article back a few lines. Free ↑ from Previous article to use it here.", where: "Article open", defaults: [] },
+  { id: "pageDown", group: "Moving around", label: "Scroll the list down", detail: "Scrolls the article list or cards a screen at a time without opening anything. In reading mode it scrolls the article.", where: "Article lists", defaults: ["PageDown", "Space"] },
+  { id: "pageUp", group: "Moving around", label: "Scroll the list up", detail: "Scrolls the article list or cards back a screen at a time. In reading mode it scrolls the article.", where: "Article lists", defaults: ["PageUp", "Shift+Space"] },
+  { id: "nextFeed", group: "Moving around", label: "Next unread feed", detail: "Opens the next feed in the sidebar that has unread articles. With a folder open, the next folder.", where: "Everywhere", defaults: ["Shift+j"] },
+  { id: "prevFeed", group: "Moving around", label: "Previous unread feed", detail: "Opens the previous feed in the sidebar that has unread articles. With a folder open, the previous folder.", where: "Everywhere", defaults: ["Shift+k"] },
   { id: "back", group: "Moving around", label: "Back", detail: "Goes back to the last place you were, as in a browser.", where: "Everywhere", defaults: [isMac ? "Mod+[" : "Alt+ArrowLeft"] },
   { id: "forward", group: "Moving around", label: "Forward", detail: "Goes forward again after Back.", where: "Everywhere", defaults: [isMac ? "Mod+]" : "Alt+ArrowRight"] },
   { id: "sidebar", group: "Moving around", label: "Show or hide the sidebar", detail: "Folds the feed list away, or brings it back.", where: "Everywhere", defaults: ["Mod+b"] },

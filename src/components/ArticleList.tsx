@@ -85,7 +85,7 @@ export function ArticleList(p: Props) {
         <MarkAllMenu onMarkAllRead={p.onMarkAllRead} onMarkAllUnread={p.onMarkAllUnread} />
       </div>
 
-      <div ref={scroller} className="min-h-0 flex-1 overflow-y-auto">
+      <div ref={scroller} data-list-body className="min-h-0 flex-1 overflow-y-auto">
         {p.items.map((it) => (
           <ArticleRow
             key={it.id}

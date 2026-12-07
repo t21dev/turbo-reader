@@ -64,6 +64,7 @@ export const SETTINGS_INDEX: SettingEntry[] = [
   { label: "Refresh interval", place: "Feeds", keywords: "check for new articles schedule automatic minutes", target: F, anchor: "Check for new articles" },
   { label: "After a refresh", place: "Feeds", keywords: "reload update quiet cpu performance battery efficient", target: F },
   { label: "Feed order", place: "Feeds", keywords: "sort alphabetical as imported", target: F, anchor: "Order" },
+  { label: "After Mark all as read", place: "Feeds", keywords: "next feed auto advance navigate move on folder", target: F },
   { label: "YouTube videos", place: "Feeds", keywords: "play inline browser embed video", target: F },
   { label: "Import OPML", place: "Feeds", keywords: "subscriptions migrate add feeds", target: F, anchor: "OPML" },
   { label: "Export OPML", place: "Feeds", keywords: "backup subscriptions save feeds", target: F, anchor: "OPML" },

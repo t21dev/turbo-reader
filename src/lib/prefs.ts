@@ -12,6 +12,9 @@ export type AppPrefs = {
       while the window is hidden, wait until it is shown. Off reloads every
       list after every refresh, as before. */
   quietRefresh: boolean
+  /** After Mark all as read in a feed or folder, stay, or open the next one
+      with unread articles. Issue #11. */
+  afterMarkAll: "stay" | "next"
 }
 
 export const REFRESH_CHOICES = [0, 15, 30, 60, 180] as const
@@ -22,6 +25,7 @@ export const PREF_DEFAULTS: AppPrefs = {
   youtubeInline: false,
   updateCheck: true,
   quietRefresh: true,
+  afterMarkAll: "stay",
 }
 
 const KEY = "turbo-prefs"
@@ -39,6 +43,7 @@ export function readPrefs(): AppPrefs {
       youtubeInline: o.youtubeInline === true,
       updateCheck: o.updateCheck !== false,
       quietRefresh: o.quietRefresh !== false,
+      afterMarkAll: o.afterMarkAll === "next" ? "next" : "stay",
     }
   } catch {
     return PREF_DEFAULTS

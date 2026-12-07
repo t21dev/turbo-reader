@@ -34,6 +34,7 @@ import {
 import { readPrefs, writePrefs, type AppPrefs } from "@/lib/prefs"
 import { cn, whenIdle } from "@/lib/utils"
 import { useNavHistory } from "@/lib/navHistory"
+import { nextUnread } from "@/lib/feedOrder"
 import { actionFor, comboOf, hasCommandModifier, hintFor, titled, useBindings } from "@/lib/keymap"
 import { LOAD_FULL_EVENT } from "@/components/Reader"
 
@@ -152,9 +153,11 @@ export default function App() {
       inlineIcons.current = new Map(await api.sourceIcons())
     }
     const cache = inlineIcons.current!
+    const next = s.map((x) => (x.iconUrl === INLINE_ICON ? { ...x, iconUrl: cache.get(x.id) ?? null } : x))
     setGroups(g)
-    setSources(s.map((x) => (x.iconUrl === INLINE_ICON ? { ...x, iconUrl: cache.get(x.id) ?? null } : x)))
+    setSources(next)
     setTreeLoaded(true)
+    return { groups: g, sources: next }
   }, [])
 
   const loadItems = useCallback(async () => {
@@ -588,10 +591,35 @@ export default function App() {
       destructive: true,
       onConfirm: async () => {
         await api.markAllRead(filter)
-        await Promise.all([loadTree(), loadItems()])
+        const [tree] = await Promise.all([loadTree(), loadItems()])
         setHomeRevision((n) => n + 1)
+        // Issue #11: on to the next feed or folder, if the reader asked for
+        // that. Not after marking only the older ones: this one has unread
+        // articles left.
+        if (prefs.afterMarkAll === "next" && olderThanDays === undefined && (scope === "source" || scope === "group")) {
+          goToUnreadFeed(1, tree)
+        }
       },
     })
+  }
+
+  /** Open the next or previous feed with unread articles, in sidebar order.
+      Pass the tree just loaded when the state has not caught up with it. */
+  function goToUnreadFeed(dir: 1 | -1, tree?: { groups: Group[]; sources: Source[] }) {
+    const g = tree?.groups ?? groups
+    const target = nextUnread(g, tree?.sources ?? sources, onHomePage ? "all" : scope, onHomePage ? null : scopeId, dir)
+    if (!target) {
+      notify("Every feed is read.")
+      return
+    }
+    // A feed in a closed folder: open the folder, so the sidebar shows where you are.
+    const folder = target.scope === "source" ? (tree?.sources ?? sources).find((x) => x.id === target.id)?.groupId : null
+    const closed = g.find((x) => x.id === folder && !x.expanded)
+    if (closed) {
+      setGroups((prev) => prev.map((x) => (x.id === closed.id ? { ...x, expanded: true } : x)))
+      void api.setGroupExpanded(closed.id, true)
+    }
+    select(target.scope, target.id)
   }
 
   /** The reverse, for starting a feed or folder over. Also asks first: which
@@ -732,6 +760,14 @@ export default function App() {
       // Forward do not, as before.
       if (typing && (!hasCommandModifier(combo) || action === "back" || action === "forward")) return
       if (panel && (action === "next" || action === "prev" || action === "home" || action === "readingMode")) return
+      if (action === "pageDown" || action === "pageUp") {
+        // Home scrolls as a page does.
+        if (onHomePage) return
+        // Inside the article, PageDown and Space scroll it, as they always did.
+        if (el?.closest("[data-reader-body]")) return
+        // Space on a focused button presses it.
+        if (combo.endsWith("Space") && el?.closest("button, a, select, summary, [role]")) return
+      }
 
       const idx = items.findIndex((i) => i.id === current?.id)
       const focusSearch = () => {
@@ -741,6 +777,14 @@ export default function App() {
       const scroll = (dir: 1 | -1) => {
         const bodies = document.querySelectorAll<HTMLElement>("[data-reader-body]")
         bodies[bodies.length - 1]?.scrollBy({ top: dir * 96, behavior: "smooth" })
+      }
+      // A screen at a time, less a little, so the last line stays in view.
+      // The list or cards if they are on screen, otherwise the article.
+      const page = (dir: 1 | -1) => {
+        const box =
+          document.querySelector<HTMLElement>("[data-list-body]") ??
+          [...document.querySelectorAll<HTMLElement>("[data-reader-body]")].pop()
+        box?.scrollBy({ top: dir * Math.max(80, box.clientHeight - 64), behavior: "smooth" })
       }
       ev.preventDefault()
       switch (action) {
@@ -774,6 +818,18 @@ export default function App() {
           break
         case "scrollUp":
           scroll(-1)
+          break
+        case "pageDown":
+          page(1)
+          break
+        case "pageUp":
+          page(-1)
+          break
+        case "nextFeed":
+          goToUnreadFeed(1)
+          break
+        case "prevFeed":
+          goToUnreadFeed(-1)
           break
         case "star":
           if (current) void toggleStar(current.id, !current.starred)

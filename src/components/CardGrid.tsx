@@ -171,7 +171,7 @@ export function CardGrid({
   const hideItem = useCallback((it: ItemSummary) => latest.current.onHide(it), [])
 
   return (
-    <section ref={scroller} className="min-h-0 flex-1 overflow-y-auto bg-background">
+    <section ref={scroller} data-list-body className="min-h-0 flex-1 overflow-y-auto bg-background">
       <div className="flex items-center justify-between gap-3 px-(--card-pad) pt-(--card-pad)">
         <h2 className="min-w-0 truncate text-[15px] font-semibold tracking-tight text-foreground" data-card-title>
           {title}

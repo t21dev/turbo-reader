@@ -272,6 +272,9 @@ export const KEYS = {
   ArrowUp: "",
   Control: "",
   Shift: "",
+  Space: "",
+  PageUp: "",
+  PageDown: "",
 }
 
 export const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
