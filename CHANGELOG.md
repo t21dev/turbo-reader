@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.37.0] - 2026-12-07
+
 ### Added
 - PageDown, PageUp, Space and Shift+Space scroll the article list or the
   cards a screen at a time without opening anything, so a feed can be
@@ -634,7 +636,8 @@ First public release.
   to reason about, which is a failure mode browser engines do not let a page
   recover from.
 
-[Unreleased]: https://github.com/t21dev/turbo-reader/compare/v0.36.0...HEAD
+[Unreleased]: https://github.com/t21dev/turbo-reader/compare/v0.37.0...HEAD
+[0.37.0]: https://github.com/t21dev/turbo-reader/compare/v0.36.0...v0.37.0
 [0.36.0]: https://github.com/t21dev/turbo-reader/compare/v0.35.0...v0.36.0
 [0.35.0]: https://github.com/t21dev/turbo-reader/compare/v0.34.0...v0.35.0
 [0.34.0]: https://github.com/t21dev/turbo-reader/compare/v0.33.0...v0.34.0
