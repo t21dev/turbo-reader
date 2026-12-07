@@ -1,4 +1,5 @@
 import { createContext, useContext, useEffect, useMemo, useState } from "react"
+import { m } from "@/lib/i18n"
 
 /**
  * "paper" and "linen" are light palettes for reading and use the light
@@ -13,13 +14,13 @@ const MODES: readonly Mode[] = ["light", "dark", "system", ...PALETTES]
 
 /** Accents are stored as HSL triples so they drop straight into the tokens. */
 export const ACCENTS = {
-  blue: { label: "Blue", dark: "215 90% 68%", light: "215 78% 50%" },
-  violet: { label: "Violet", dark: "262 83% 72%", light: "262 72% 52%" },
-  teal: { label: "Teal", dark: "172 66% 55%", light: "173 70% 36%" },
-  green: { label: "Green", dark: "152 52% 54%", light: "152 62% 36%" },
-  amber: { label: "Amber", dark: "38 92% 60%", light: "32 92% 44%" },
-  rose: { label: "Rose", dark: "347 85% 70%", light: "347 72% 50%" },
-  mono: { label: "Mono", dark: "0 0% 78%", light: "0 0% 28%" },
+  blue: { label: m("Blue"), dark: "215 90% 68%", light: "215 78% 50%" },
+  violet: { label: m("Violet"), dark: "262 83% 72%", light: "262 72% 52%" },
+  teal: { label: m("Teal"), dark: "172 66% 55%", light: "173 70% 36%" },
+  green: { label: m("Green"), dark: "152 52% 54%", light: "152 62% 36%" },
+  amber: { label: m("Amber"), dark: "38 92% 60%", light: "32 92% 44%" },
+  rose: { label: m("Rose"), dark: "347 85% 70%", light: "347 72% 50%" },
+  mono: { label: m("Mono"), dark: "0 0% 78%", light: "0 0% 28%" },
 } as const
 
 export type AccentKey = keyof typeof ACCENTS
@@ -68,7 +69,9 @@ export function accentHsl(accent: Accent, custom: string, resolved: "light" | "d
   const [lo, hi] = resolved === "dark" ? [55, 82] : [28, 52]
   return `${h} ${s}% ${Math.min(hi, Math.max(lo, l))}%`
 }
-export type Density = "comfortable" | "compact"
+/** From the most room to the least. Comfortable is the default. */
+export const DENSITIES = ["spacious", "comfortable", "compact", "dense"] as const
+export type Density = (typeof DENSITIES)[number]
 export type ReaderFont =
   | "sans"
   | "libron"
@@ -214,7 +217,7 @@ function readStored(): Prefs {
       accent:
         o.accent === "custom" || (o.accent && o.accent in ACCENTS) ? o.accent : DEFAULTS.accent,
       customAccent: normalizeHex(o.customAccent ?? "") ?? DEFAULTS.customAccent,
-      density: o.density === "compact" ? "compact" : "comfortable",
+      density: DENSITIES.includes(o.density as Density) ? o.density! : DEFAULTS.density,
       font: o.font === "system" || READER_FONTS.some((f) => f.key === o.font) ? o.font! : DEFAULTS.font,
       systemFont: typeof o.systemFont === "string" ? o.systemFont : DEFAULTS.systemFont,
       fontSize: READER_SIZES.includes(o.fontSize as never) ? o.fontSize! : DEFAULTS.fontSize,

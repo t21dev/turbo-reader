@@ -1,7 +1,7 @@
 import { useState } from "react"
 import { ArrowLeft, ArrowRight, Check, FileUp, Keyboard, Loader2, Plus } from "lucide-react"
 import { cn } from "@/lib/utils"
-import { useTheme, type Mode } from "@/lib/theme"
+import { ThemePicker } from "@/components/ThemePicker"
 import { BackgroundPrefs } from "@/components/BackgroundPrefs"
 
 /** A few well-known feeds across subjects, so a new reader has something to
@@ -16,36 +16,6 @@ const STARTERS = [
 ] as const
 
 const STEPS = ["Your feeds", "A look", "How it runs"] as const
-
-/** Each theme card renders in that theme's own tokens. */
-const LOOKS: { mode: Mode; label: string; note: string; scope: string }[] = [
-  { mode: "light", label: "Light", note: "Bright and neutral", scope: "light-preview" },
-  { mode: "dark", label: "Dark", note: "Easy at night", scope: "dark" },
-  { mode: "paper", label: "Paper", note: "Warm, for long reads", scope: "light-preview paper" },
-  { mode: "linen", label: "Linen", note: "Crisp and soft", scope: "light-preview linen" },
-  { mode: "nord", label: "Nord", note: "Cool blue-grey", scope: "dark nord" },
-  { mode: "vampire", label: "Vampire", note: "Deep purple night", scope: "dark vampire" },
-  { mode: "system", label: "System", note: "Follows your computer", scope: "" },
-]
-
-/** A small page of the app, drawn in whichever theme the card is scoped to. */
-function Preview() {
-  return (
-    <div className="flex h-full gap-1.5 bg-background p-2">
-      <div className="w-1/4 space-y-1 rounded-[3px] bg-card p-1">
-        <div className="h-1 w-3/4 rounded-full bg-system" />
-        <div className="h-1 w-full rounded-full bg-muted-foreground/40" />
-        <div className="h-1 w-2/3 rounded-full bg-muted-foreground/40" />
-      </div>
-      <div className="flex-1 space-y-1.5 py-0.5">
-        <div className="h-1.5 w-2/3 rounded-full bg-foreground/80" />
-        <div className="h-1 w-full rounded-full bg-muted-foreground/40" />
-        <div className="h-1 w-5/6 rounded-full bg-muted-foreground/40" />
-        <div className="h-1 w-3/4 rounded-full bg-muted-foreground/40" />
-      </div>
-    </div>
-  )
-}
 
 /**
  * What a fresh install shows instead of an empty page, in three short steps:
@@ -69,7 +39,6 @@ export function Welcome({
   /** Leave the welcome for the library. */
   onDone: () => void
 }) {
-  const theme = useTheme()
   const [step, setStep] = useState(0)
   const [picked, setPicked] = useState<Set<string>>(new Set())
   const [busy, setBusy] = useState<"import" | "starters" | null>(null)
@@ -225,45 +194,7 @@ export function Welcome({
               <p className="mt-2 max-w-[52ch] text-[13.5px] leading-relaxed text-muted-foreground">
                 Choose how Turbo Reader looks. Fonts, accent colour and more are in Settings.
               </p>
-              <div role="radiogroup" aria-label="Theme" className="mt-7 grid grid-cols-2 gap-3 sm:grid-cols-4">
-                {LOOKS.map((l) => {
-                  const on = theme.mode === l.mode
-                  return (
-                    <button
-                      key={l.mode}
-                      type="button"
-                      role="radio"
-                      aria-checked={on}
-                      onClick={() => theme.set("mode", l.mode)}
-                      className={cn(
-                        "row flex flex-col gap-2 border p-2 text-left transition-colors duration-150",
-                        on ? "border-system bg-elevated" : "border-border hover:bg-secondary",
-                      )}
-                    >
-                      <span className="block h-16 overflow-hidden rounded-[6px] border border-border">
-                        {l.mode === "system" ? (
-                          <span className="flex h-full">
-                            <span className="light-preview block w-1/2 overflow-hidden">
-                              <Preview />
-                            </span>
-                            <span className="dark block w-1/2 overflow-hidden">
-                              <Preview />
-                            </span>
-                          </span>
-                        ) : (
-                          <span className={cn("block h-full", l.scope)}>
-                            <Preview />
-                          </span>
-                        )}
-                      </span>
-                      <span className="px-0.5">
-                        <span className="block text-[12.5px] font-medium text-foreground">{l.label}</span>
-                        <span className="block text-[11px] text-subtle">{l.note}</span>
-                      </span>
-                    </button>
-                  )
-                })}
-              </div>
+              <ThemePicker size="lg" className="mt-7 gap-3" />
             </>
           )}
 

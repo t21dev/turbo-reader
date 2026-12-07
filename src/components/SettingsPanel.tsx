@@ -1,23 +1,17 @@
 import { useEffect, useRef, useState } from "react"
 import {
   BellRing,
-  BookOpen,
   Bot,
+  ChevronDown,
   Download,
-  Feather,
   HardDrive,
   Home as HomeIcon,
   Keyboard,
-  Monitor,
-  Moon,
-  MoonStar,
   Palette,
   Pipette,
   RotateCcw,
   Rss,
   Search,
-  Snowflake,
-  Sun,
   Type,
   Upload,
   X,
@@ -28,7 +22,7 @@ import { type HomePrefs } from "@/lib/home"
 import { REFRESH_CHOICES, sinceLabel, type AppPrefs } from "@/lib/prefs"
 import { pickAndImportOpml } from "@/lib/opml"
 import { HomeSettings } from "@/components/HomeSettings"
-import { BackgroundPrefs } from "@/components/BackgroundPrefs"
+import { BackgroundPrefs, Row, Switch } from "@/components/BackgroundPrefs"
 import { AgentSettings } from "@/components/AgentSettings"
 import { StorageSettings } from "@/components/StorageSettings"
 import { ShortcutSettings } from "@/components/ShortcutSettings"
@@ -42,10 +36,14 @@ import {
   READER_SIZES,
   systemStack,
   useTheme,
+  DENSITIES,
   type AccentKey,
+  type Density,
   type FeedReading,
-  type Mode,
 } from "@/lib/theme"
+import { LANGUAGES, SYSTEM, languageSetting, m, setLanguage, t, useLanguage } from "@/lib/i18n"
+import { Menu, MenuItem, MenuSeparator } from "@/components/Menu"
+import { ThemePicker } from "@/components/ThemePicker"
 import { SystemFontList } from "@/components/SystemFonts"
 import { UI_SCALES, setScale, useScale } from "@/lib/scale"
 import { useDismissible } from "@/lib/presence"
@@ -149,8 +147,8 @@ function CustomSwatch() {
     <label
       title="Custom colour"
       className={cn(
-        "relative grid h-7 cursor-pointer place-items-center overflow-hidden rounded-md border-2 transition-[border-color,scale] duration-200 ease-out active:scale-[0.94]",
-        on ? "border-foreground" : "border-transparent",
+        "relative grid h-6 w-6 cursor-pointer place-items-center overflow-hidden rounded-full border-2 transition-[box-shadow,scale] duration-200 ease-out active:scale-[0.94]",
+        on ? "border-popover shadow-[0_0_0_2px_hsl(var(--foreground))]" : "border-transparent",
       )}
       style={{
         background: on
@@ -159,7 +157,7 @@ function CustomSwatch() {
       }}
       onClick={() => theme.set("accent", "custom")}
     >
-      <Pipette size={12} className={on ? "text-background" : "text-white drop-shadow-[0_1px_2px_rgb(0_0_0/0.1),0_1px_1px_rgb(0_0_0/0.06)]"} />
+      <Pipette size={11} className={on ? "text-background" : "text-white drop-shadow-[0_1px_2px_rgb(0_0_0/0.1),0_1px_1px_rgb(0_0_0/0.06)]"} />
       <input
         type="color"
         aria-label="Custom accent colour"
@@ -205,6 +203,89 @@ function HexInput() {
           : "Use six hex digits, like #4f8ff7."}
       </p>
     </div>
+  )
+}
+
+/** Density's names and the one line under the control, by level. */
+const DENSITY_LABELS: Record<Density, string> = {
+  spacious: m("Spacious"),
+  comfortable: m("Comfortable"),
+  compact: m("Compact"),
+  dense: m("Dense"),
+}
+const DENSITY_NOTES: Record<Density, string> = {
+  spacious: m("Taller rows, bigger thumbnails and three lines of snippet."),
+  comfortable: m("The default: a thumbnail and two lines of snippet."),
+  compact: m("No snippets and small thumbnails."),
+  dense: m("One line per article, with no thumbnails."),
+}
+
+/** Three lines drawn closer together at each step from Spacious to Dense. */
+function DensityGlyph({ step }: { step: number }) {
+  const gap = [5, 4, 3, 1.5][step]
+  return (
+    <span aria-hidden className="flex shrink-0 flex-col" style={{ gap }}>
+      <span className="h-[1.5px] w-3.5 rounded-full bg-current" />
+      <span className="h-[1.5px] w-3.5 rounded-full bg-current" />
+      <span className="h-[1.5px] w-3.5 rounded-full bg-current" />
+    </span>
+  )
+}
+
+/** The interface language: System, then each language by its own name. */
+function LanguagePicker() {
+  const lang = useLanguage()
+  const setting = languageSetting()
+  const label = setting === SYSTEM ? `${t("System")} · ${lang.name}` : lang.name
+  return (
+    <Menu
+      label={t("Language")}
+      width={220}
+      trigger={({ open, toggle }) => (
+        <button
+          type="button"
+          onClick={toggle}
+          aria-haspopup="menu"
+          aria-expanded={open}
+          aria-labelledby="appearance-language"
+          className={cn(
+            "row flex h-8 w-[200px] shrink-0 items-center justify-between gap-2 border border-border bg-background px-2.5 text-[12.5px] text-foreground",
+            "focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring/50",
+            open ? "bg-secondary" : "hover:bg-secondary",
+          )}
+        >
+          <span className="truncate">{label}</span>
+          <ChevronDown size={14} className="shrink-0 text-subtle" />
+        </button>
+      )}
+    >
+      {(close) => (
+        <>
+          <MenuItem
+            checked={setting === SYSTEM}
+            onClick={() => {
+              close()
+              setLanguage(SYSTEM)
+            }}
+          >
+            {t("System")}
+          </MenuItem>
+          <MenuSeparator />
+          {LANGUAGES.map((l) => (
+            <MenuItem
+              key={l.code}
+              checked={setting === l.code}
+              onClick={() => {
+                close()
+                setLanguage(l.code)
+              }}
+            >
+              <span lang={l.code}>{l.name}</span>
+            </MenuItem>
+          ))}
+        </>
+      )}
+    </Menu>
   )
 }
 
@@ -349,65 +430,6 @@ export function SettingsPanel({
       setBusy(null)
     }
   }
-
-  const modes: { value: Mode; label: React.ReactNode }[] = [
-    {
-      value: "light",
-      label: (
-        <>
-          <Sun size={13} /> Light
-        </>
-      ),
-    },
-    {
-      value: "dark",
-      label: (
-        <>
-          <Moon size={13} /> Dark
-        </>
-      ),
-    },
-    {
-      value: "paper",
-      label: (
-        <>
-          <BookOpen size={13} /> Paper
-        </>
-      ),
-    },
-    {
-      value: "linen",
-      label: (
-        <>
-          <Feather size={13} /> Linen
-        </>
-      ),
-    },
-    {
-      value: "nord",
-      label: (
-        <>
-          <Snowflake size={13} /> Nord
-        </>
-      ),
-    },
-    {
-      value: "vampire",
-      label: (
-        <>
-          <MoonStar size={13} /> Vampire
-        </>
-      ),
-    },
-    {
-      value: "system",
-      label: (
-        <>
-          <Monitor size={13} /> System
-        </>
-      ),
-    },
-  ]
 
   const activeScale = UI_SCALES.find((s) => s.value === scale) ?? UI_SCALES[1]
 
@@ -636,68 +658,109 @@ export function SettingsPanel({
             className="min-h-0 flex-1 overflow-y-auto px-6 py-5"
           >
         <Section hidden={tab !== "appearance"}>
-          <Field label="Theme">
-            <Segmented value={theme.mode} options={modes} columns={4} onChange={(v) => theme.set("mode", v)} />
+          <Field label={t("Theme")}>
+            <ThemePicker className="sm:grid-cols-4" />
           </Field>
 
-          <Field label="Accent">
-            <div className="grid grid-cols-8 gap-1.5">
+          <div className="mt-5 flex items-center justify-between gap-4">
+            <p id="appearance-accent" className="text-[12px] text-muted-foreground">
+              {t("Accent")}
+            </p>
+            <div role="radiogroup" aria-labelledby="appearance-accent" className="flex flex-wrap items-center gap-2">
               {(Object.keys(ACCENTS) as AccentKey[]).map((key) => (
                 <button
                   key={key}
                   type="button"
-                  title={ACCENTS[key].label}
+                  role="radio"
+                  aria-checked={theme.accent === key}
+                  aria-label={t(ACCENTS[key].label)}
+                  title={t(ACCENTS[key].label)}
                   onClick={() => theme.set("accent", key)}
                   className={cn(
-                    "h-7 rounded-md border-2 transition-[border-color,scale] duration-200 ease-out active:scale-[0.94]",
-                    theme.accent === key ? "border-foreground" : "border-transparent",
+                    "h-6 w-6 rounded-full border-2 transition-[box-shadow,scale] duration-200 ease-out active:scale-[0.94]",
+                    "focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring/50",
+                    theme.accent === key
+                      ? "border-popover shadow-[0_0_0_2px_hsl(var(--foreground))]"
+                      : "border-transparent",
                   )}
                   style={{ background: `hsl(${ACCENTS[key][theme.resolved]})` }}
                 />
               ))}
               <CustomSwatch />
             </div>
-            {theme.accent === "custom" && <HexInput />}
-          </Field>
+          </div>
+          {theme.accent === "custom" && (
+            <div className="flex justify-end">
+              <HexInput />
+            </div>
+          )}
 
-          <Field label={`Interface size · ${activeScale.label} ${Math.round(scale * 100)}%`}>
-            <Segmented
-              value={scale}
-              onChange={setScale}
-              options={UI_SCALES.map((s, i) => ({
-                value: s.value,
-                label: "Aa",
-                title: `${s.label} · ${Math.round(s.value * 100)}%`,
-                style: { fontSize: `${11 + i * 2.5}px` },
-              }))}
-            />
-            <p className="mt-1.5 text-[11px] text-subtle">
-              Ctrl and <span className="font-mono">+</span> / <span className="font-mono">-</span> /{" "}
-              <span className="font-mono">0</span> step through these.
-            </p>
-          </Field>
-
-          <Field label="Density">
+          <Field label={`${t("Density")} · ${t(DENSITY_LABELS[theme.density])}`}>
             <Segmented
               value={theme.density}
               onChange={(v) => theme.set("density", v)}
-              options={[
-                { value: "comfortable", label: "Comfortable" },
-                { value: "compact", label: "Compact" },
-              ]}
+              options={DENSITIES.map((d, i) => ({
+                value: d,
+                title: t(DENSITY_LABELS[d]),
+                label: (
+                  <>
+                    <DensityGlyph step={i} />
+                    <span className="truncate">{t(DENSITY_LABELS[d])}</span>
+                  </>
+                ),
+              }))}
             />
+            <p className="mt-1.5 text-[11px] leading-relaxed text-subtle">{t(DENSITY_NOTES[theme.density])}</p>
           </Field>
 
-          <Field label="Animations">
-            <Segmented
-              value={theme.animations ? "on" : "off"}
-              onChange={(v) => theme.set("animations", v === "on")}
-              options={[
-                { value: "on", label: "On" },
-                { value: "off", label: "Off" },
-              ]}
-            />
-          </Field>
+          <div className="mt-5 space-y-4 border-t border-border pt-4">
+            <Row
+              id="appearance-size"
+              title={`${t("Interface size")} · ${t(activeScale.label)} ${Math.round(scale * 100)}%`}
+              detail={t("Ctrl and + / - / 0 step through these.")}
+            >
+              <div
+                role="radiogroup"
+                aria-labelledby="appearance-size"
+                className="flex shrink-0 rounded-lg border border-border bg-background p-[2px]"
+              >
+                {UI_SCALES.map((s, i) => (
+                  <button
+                    key={s.value}
+                    type="button"
+                    role="radio"
+                    aria-checked={scale === s.value}
+                    title={`${t(s.label)} · ${Math.round(s.value * 100)}%`}
+                    onClick={() => setScale(s.value)}
+                    style={{ fontSize: `${10 + i * 2}px` }}
+                    className={cn(
+                      "h-7 w-10 rounded-md font-medium transition-colors duration-150",
+                      "focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring/50",
+                      scale === s.value ? "bg-elevated text-foreground" : "text-subtle hover:text-muted-foreground",
+                    )}
+                  >
+                    Aa
+                  </button>
+                ))}
+              </div>
+            </Row>
+
+            <Row id="appearance-motion" title={t("Animations")} detail={t("Off cuts every transition to a single frame.")}>
+              <Switch
+                on={theme.animations}
+                labelledBy="appearance-motion"
+                onToggle={() => theme.set("animations", !theme.animations)}
+              />
+            </Row>
+
+            <Row
+              id="appearance-language"
+              title={t("Language")}
+              detail={t("Menus, buttons and messages. Articles stay as they were written.")}
+            >
+              <LanguagePicker />
+            </Row>
+          </div>
         </Section>
 
         <Section hidden={tab !== "reading"}>

@@ -1,11 +1,12 @@
+import { m } from "@/lib/i18n"
 import { useSyncExternalStore } from "react"
 import { getCurrentWebview } from "@tauri-apps/api/webview"
 
 export const UI_SCALES = [
-  { value: 0.9, label: "Compact" },
-  { value: 1, label: "Default" },
-  { value: 1.15, label: "Large" },
-  { value: 1.3, label: "Larger" },
+  { value: 0.9, label: m("Compact") },
+  { value: 1, label: m("Default") },
+  { value: 1.15, label: m("Large") },
+  { value: 1.3, label: m("Larger") },
 ] as const
 
 export type UiScale = (typeof UI_SCALES)[number]["value"]

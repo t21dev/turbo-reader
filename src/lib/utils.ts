@@ -1,6 +1,7 @@
 // Joins class names like clsx and resolves Tailwind conflicts like
 // tailwind-merge, so the last of two competing utilities wins.
 export { cn } from "cn"
+import { locale, t } from "@/lib/i18n"
 
 /** Run `fn` once the page has nothing better to do, or after `timeout` ms at
     the latest. Returns a cancel function. Used to keep work that is not on
@@ -14,13 +15,14 @@ export function whenIdle(fn: () => void, timeout = 1500): () => void {
   return () => window.clearTimeout(id)
 }
 
+/** "now", "5m", "3h", "2d", then a short date, in the interface language. */
 export function relativeTime(unixSeconds: number): string {
   const diff = Math.max(0, Date.now() / 1000 - unixSeconds)
-  if (diff < 60) return "now"
-  if (diff < 3600) return `${Math.floor(diff / 60)}m`
-  if (diff < 86400) return `${Math.floor(diff / 3600)}h`
-  if (diff < 2592000) return `${Math.floor(diff / 86400)}d`
-  return new Date(unixSeconds * 1000).toLocaleDateString(undefined, {
+  if (diff < 60) return t("now")
+  if (diff < 3600) return t("{n}m", { n: Math.floor(diff / 60) })
+  if (diff < 86400) return t("{n}h", { n: Math.floor(diff / 3600) })
+  if (diff < 2592000) return t("{n}d", { n: Math.floor(diff / 86400) })
+  return new Date(unixSeconds * 1000).toLocaleDateString(locale(), {
     month: "short",
     day: "numeric",
   })

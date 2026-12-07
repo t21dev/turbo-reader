@@ -172,7 +172,7 @@ export function BackgroundPrefs({ withAgents = false }: { withAgents?: boolean }
   )
 }
 
-function Row({ id, title, detail, children }: { id: string; title: string; detail: string; children: React.ReactNode }) {
+export function Row({ id, title, detail, children }: { id: string; title: string; detail: string; children: React.ReactNode }) {
   return (
     <div className="flex items-start justify-between gap-4">
       <div className="min-w-0">
@@ -186,7 +186,7 @@ function Row({ id, title, detail, children }: { id: string; title: string; detai
   )
 }
 
-function Switch({ on, disabled, labelledBy, onToggle }: { on: boolean; disabled?: boolean; labelledBy: string; onToggle: () => void }) {
+export function Switch({ on, disabled, labelledBy, onToggle }: { on: boolean; disabled?: boolean; labelledBy: string; onToggle: () => void }) {
   return (
     <button
       type="button"

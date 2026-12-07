@@ -5,6 +5,7 @@ import App from "./App"
 import { api } from "./lib/api"
 import { ThemeProvider } from "./lib/theme"
 import { installContextMenu } from "./lib/contextMenu"
+import { useLanguage } from "./lib/i18n"
 import "./index.css"
 
 installContextMenu()
@@ -12,11 +13,20 @@ installContextMenu()
 // Asked now, while React renders and the fonts load, rather than after.
 const startHidden = api.startHidden().catch(() => false)
 
-ReactDOM.createRoot(document.getElementById("root") as HTMLElement).render(
-  <React.StrictMode>
+/** Re-renders the whole app when the language changes, so every `t()` reads
+    the new one. State is kept: nothing is remounted. */
+function LanguageRoot() {
+  useLanguage()
+  return (
     <ThemeProvider>
       <App />
     </ThemeProvider>
+  )
+}
+
+ReactDOM.createRoot(document.getElementById("root") as HTMLElement).render(
+  <React.StrictMode>
+    <LanguageRoot />
   </React.StrictMode>,
 )
 
