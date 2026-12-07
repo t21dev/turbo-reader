@@ -274,22 +274,23 @@ test("E12 About links to Patreon to support the project", shot("E12", async () =
   await ctx.closeAbout()
 }))
 
-test("E12 four density levels, each applied at once", shot("E12", async () => {
+test("E14 four density levels, each applied at once", shot("E14", async () => {
   await ctx.settings("Appearance")
   const radios = await ctx.s.exec(`return [...document.querySelectorAll('[role=dialog] [role=radiogroup]')].find(g => g.textContent.includes('Spacious'))?.querySelectorAll('[role=radio]').length ?? 0`)
   assert.equal(radios, 4, "Spacious, Comfortable, Compact and Dense")
   for (const [label, value] of [["Spacious", "spacious"], ["Dense", "dense"], ["Comfortable", "comfortable"]]) {
     await segment(label)
     assert.equal((await root()).density, value, `${label} applied`)
-    await ctx.shot(`settings-E12-${value}`)
+    await ctx.shot(`settings-E14-${value}`)
   }
   await ctx.closeSettings()
 }))
 
-test("E13 the interface language switches at once and back to System", shot("E13", async () => {
+test("E15 the interface language switches at once and back to System", shot("E15", async () => {
   await ctx.settings("Appearance")
   const pick = async (name) => {
-    await (await ctx.s.waitFor(() => ctx.s.exec(`return document.querySelector('[aria-labelledby=appearance-language][aria-haspopup]')`), "the language picker")).click()
+    const trigger = await ctx.s.waitFor(() => ctx.s.exec(`return document.querySelector('[aria-labelledby=appearance-language][aria-haspopup]')`), "the language picker")
+    await ctx.s.exec(`arguments[0].click()`, trigger)
     // System is always first, and is itself translated.
     const item = await ctx.s.waitFor(() => ctx.s.exec(`const items = [...document.querySelectorAll('[role=menuitemcheckbox]')]; return (arguments[0] === null ? items[0] : items.find(b => b.textContent.trim() === arguments[0])) ?? null`, name), name ?? "System")
     await ctx.s.exec(`arguments[0].click()`, item)
@@ -300,7 +301,7 @@ test("E13 the interface language switches at once and back to System", shot("E13
   assert.equal(await ctx.s.exec(`return localStorage.getItem('turbo-language')`), "de", "kept")
   const heading = await ctx.s.exec(`return document.querySelector('[data-settings-heading]').textContent.trim()`)
   assert.notEqual(heading, "Appearance", `the heading is translated (${heading})`)
-  await ctx.shot("settings-E13-de")
+  await ctx.shot("settings-E15-de")
   await pick(null)
   assert.equal(await ctx.s.exec(`return localStorage.getItem('turbo-language')`), "system")
   await ctx.closeSettings()
