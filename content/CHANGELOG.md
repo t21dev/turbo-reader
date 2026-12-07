@@ -7,6 +7,30 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.37.0] - 2026-12-07
+
+### Added
+- PageDown, PageUp, Space and Shift+Space scroll the article list or the
+  cards a screen at a time without opening anything, so a feed can be
+  skimmed before Mark all as read. In reading mode they scroll the article.
+  ([#12](https://github.com/t21dev/turbo-reader/issues/12))
+- Shift+J and Shift+K go to the next or previous feed with unread articles,
+  in sidebar order, opening a closed folder on the way; with a folder open
+  they step between folders. Settings > Feeds > After Mark all as read can
+  move on to the next unread feed by itself. Off by default.
+  ([#11](https://github.com/t21dev/turbo-reader/issues/11))
+- About has a Support button that opens the project's Patreon page.
+
+### Fixed
+- Linux: the `.deb` depends on `libayatana-appindicator3-1` rather than
+  `libappindicator3-1`, which Ubuntu 24.04 and KDE Neon no longer ship, so it
+  installs there again. ([#13](https://github.com/t21dev/turbo-reader/issues/13))
+- Linux: the window no longer stays hidden on KDE Plasma 6. WebKitGTK's
+  DMA-BUF renderer, which left it unpainted, is off unless
+  `WEBKIT_DISABLE_DMABUF_RENDERER` is set, and a window that has not been
+  shown after four seconds is shown anyway.
+  ([#13](https://github.com/t21dev/turbo-reader/issues/13))
+
 ## [0.36.0] - 2026-12-06
 
 ### Added
@@ -612,7 +636,8 @@ First public release.
   to reason about, which is a failure mode browser engines do not let a page
   recover from.
 
-[Unreleased]: https://github.com/t21dev/turbo-reader/compare/v0.36.0...HEAD
+[Unreleased]: https://github.com/t21dev/turbo-reader/compare/v0.37.0...HEAD
+[0.37.0]: https://github.com/t21dev/turbo-reader/compare/v0.36.0...v0.37.0
 [0.36.0]: https://github.com/t21dev/turbo-reader/compare/v0.35.0...v0.36.0
 [0.35.0]: https://github.com/t21dev/turbo-reader/compare/v0.34.0...v0.35.0
 [0.34.0]: https://github.com/t21dev/turbo-reader/compare/v0.33.0...v0.34.0
