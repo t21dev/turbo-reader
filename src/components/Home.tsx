@@ -106,8 +106,15 @@ export function Home({ prefs, onPrefs, onCustomize, onOpen, onStar, onScope, rev
   // are none.
   const noStories = !results && bands.length === 0
   const waiting = refreshing || loading
-  const windowItem = WINDOWS.find((w) => w.value === prefs.window)
-  const windowLabel = (windowItem ? t(windowItem.label) : t("in this window")).toLocaleLowerCase(locale())
+  // One whole sentence per window, so each language can word it its own way.
+  const windowLabel =
+    prefs.window === "today"
+      ? t("Nothing published today yet.")
+      : prefs.window === "week"
+        ? t("Nothing published this week yet.")
+        : prefs.window === "month"
+          ? t("Nothing published this month yet.")
+          : t("Nothing published in this window yet.")
 
   const dateLine = now.toLocaleDateString(locale(), {
     weekday: "long",
@@ -342,7 +349,7 @@ function StoriesPlaceholder({
   if (waiting) return <HomeSkeleton size={size} />
   return (
     <p className="animate-rise py-16 text-center text-[12px] leading-relaxed text-subtle" data-home-empty>
-      {t("Nothing published {window} yet.", { window: windowLabel })}
+      {windowLabel}
       <br />
       {tx("Try a wider window, or refresh with {key}.", { key: <span className="text-foreground">r</span> })}
     </p>

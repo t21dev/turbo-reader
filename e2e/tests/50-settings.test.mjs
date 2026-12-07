@@ -38,6 +38,23 @@ const segmentIn = async (field, label) => {
   await ctx.s.exec(`arguments[0].click()`, b)
   await sleep(200)
 }
+/** A theme card in the gallery: its name, then a one-line note. */
+const theme = async (name) => {
+  const b = await ctx.s.waitFor(
+    () => ctx.s.exec(`return [...document.querySelectorAll('[role=dialog] [aria-label=Theme] [role=radio]')].find(b => b.textContent.trim().startsWith(arguments[0])) ?? null`, name),
+    `the "${name}" theme`,
+  )
+  await ctx.s.exec(`arguments[0].click()`, b)
+  await sleep(200)
+}
+/** The Animations switch, set on or off. */
+const animations = async (on) => {
+  const sw = await ctx.s.waitFor(() => ctx.s.exec(`return document.querySelector('[role=switch][aria-labelledby=appearance-motion]')`), "the Animations switch")
+  if ((await ctx.s.exec(`return arguments[0].getAttribute('aria-checked')`, sw)) !== String(on)) {
+    await ctx.s.exec(`arguments[0].click()`, sw)
+    await sleep(200)
+  }
+}
 const root = () =>
   ctx.s.exec(`const r = document.documentElement; return {
     dark: r.classList.contains('dark'), density: r.dataset.density, motion: r.dataset.motion,
@@ -59,22 +76,22 @@ test("E0 Settings animates in, and opens at once with Animations off", shot("E0"
   const on = await dialogMotion()
   assert.notEqual(on.name, "none", "the dialog has an entrance animation")
   assert.ok(on.duration >= 100, `the entrance runs for a visible time (${on.duration}ms)`)
-  await segmentIn("Animations", "Off")
+  await animations(false)
   await ctx.closeSettings()
   await ctx.settings()
   const off = await dialogMotion()
   assert.ok(off.duration <= 1, `with Animations off the entrance is instant (${off.duration}ms)`)
-  await segmentIn("Animations", "On")
+  await animations(true)
   await ctx.closeSettings()
 }))
 
 test("E1 appearance applies at once and survives a restart", shot("E1", async () => {
   await ctx.settings("Appearance")
-  await segment("Light")
+  await theme("Light")
   assert.equal((await root()).dark, false, "light applied")
   await segment("Compact")
   assert.equal((await root()).density, "compact")
-  await segmentIn("Animations", "Off")
+  await animations(false)
   assert.equal((await root()).motion, "none", "animations off")
   const violet = await ctx.s.exec(`return document.querySelector('[role=dialog] button[title="Violet"]')`)
   await ctx.s.exec(`arguments[0].click()`, violet)
@@ -173,7 +190,7 @@ test("E9 Escape and the backdrop both close settings", shot("E9", async () => {
 
 test("E10 a custom accent from the picker or a typed hex code", shot("E10", async () => {
   await ctx.settings("Appearance")
-  await segment("Dark")
+  await theme("Dark")
   const accent = async () => (await root()).system
   const picker = await ctx.s.waitFor(() => ctx.s.byLabel("Custom accent colour"), "the colour picker")
   // Opening the native picker would block the session, so set it as the
@@ -255,4 +272,36 @@ test("E12 About links to Patreon to support the project", shot("E12", async () =
   await ctx.s.waitFor(async () => (await ctx.trapped("plugin:opener|open_url")).length === 1, "Support to open a link")
   assert.equal((await ctx.trapped("plugin:opener|open_url"))[0].url, "https://www.patreon.com/triptex")
   await ctx.closeAbout()
+}))
+
+test("E12 four density levels, each applied at once", shot("E12", async () => {
+  await ctx.settings("Appearance")
+  const radios = await ctx.s.exec(`return [...document.querySelectorAll('[role=dialog] [role=radiogroup]')].find(g => g.textContent.includes('Spacious'))?.querySelectorAll('[role=radio]').length ?? 0`)
+  assert.equal(radios, 4, "Spacious, Comfortable, Compact and Dense")
+  for (const [label, value] of [["Spacious", "spacious"], ["Dense", "dense"], ["Comfortable", "comfortable"]]) {
+    await segment(label)
+    assert.equal((await root()).density, value, `${label} applied`)
+    await ctx.shot(`settings-E12-${value}`)
+  }
+  await ctx.closeSettings()
+}))
+
+test("E13 the interface language switches at once and back to System", shot("E13", async () => {
+  await ctx.settings("Appearance")
+  const pick = async (name) => {
+    await (await ctx.s.waitFor(() => ctx.s.exec(`return document.querySelector('[aria-labelledby=appearance-language][aria-haspopup]')`), "the language picker")).click()
+    // System is always first, and is itself translated.
+    const item = await ctx.s.waitFor(() => ctx.s.exec(`const items = [...document.querySelectorAll('[role=menuitemcheckbox]')]; return (arguments[0] === null ? items[0] : items.find(b => b.textContent.trim() === arguments[0])) ?? null`, name), name ?? "System")
+    await ctx.s.exec(`arguments[0].click()`, item)
+    await sleep(250)
+  }
+  await pick("Deutsch")
+  assert.equal(await ctx.s.exec(`return document.documentElement.lang`), "de")
+  assert.equal(await ctx.s.exec(`return localStorage.getItem('turbo-language')`), "de", "kept")
+  const heading = await ctx.s.exec(`return document.querySelector('[data-settings-heading]').textContent.trim()`)
+  assert.notEqual(heading, "Appearance", `the heading is translated (${heading})`)
+  await ctx.shot("settings-E13-de")
+  await pick(null)
+  assert.equal(await ctx.s.exec(`return localStorage.getItem('turbo-language')`), "system")
+  await ctx.closeSettings()
 }))
