@@ -50,8 +50,20 @@ mod tests {
 
     #[test]
     fn english_until_translated_and_fills_values() {
-        assert_eq!(trn(1, "{count} new article", "{count} new articles", &[]), "1 new article");
-        assert_eq!(trn(3, "{count} new article", "{count} new articles", &[]), "3 new articles");
-        assert_eq!(tr("{list} and {count} more feeds", &[("list", "A, B".into()), ("count", "2".into())]), "A, B and 2 more feeds");
+        assert_eq!(
+            trn(1, "{count} new article", "{count} new articles", &[]),
+            "1 new article"
+        );
+        assert_eq!(
+            trn(3, "{count} new article", "{count} new articles", &[]),
+            "3 new articles"
+        );
+        assert_eq!(
+            tr(
+                "{list} and {count} more feeds",
+                &[("list", "A, B".into()), ("count", "2".into())]
+            ),
+            "A, B and 2 more feeds"
+        );
     }
 }

@@ -152,10 +152,25 @@ pub fn show_window(app: &AppHandle) {
 /// The tray's menu, in the interface language.
 fn tray_menu(app: &AppHandle) -> tauri::Result<Menu<tauri::Wry>> {
     use crate::strings::tr;
-    let open = MenuItem::with_id(app, "open", tr("Open Turbo Reader", &[]), true, None::<&str>)?;
+    let open = MenuItem::with_id(
+        app,
+        "open",
+        tr("Open Turbo Reader", &[]),
+        true,
+        None::<&str>,
+    )?;
     let refresh = MenuItem::with_id(app, "refresh", tr("Refresh now", &[]), true, None::<&str>)?;
-    let quit = MenuItem::with_id(app, "quit", tr("Quit Turbo Reader", &[]), true, None::<&str>)?;
-    Menu::with_items(app, &[&open, &refresh, &PredefinedMenuItem::separator(app)?, &quit])
+    let quit = MenuItem::with_id(
+        app,
+        "quit",
+        tr("Quit Turbo Reader", &[]),
+        true,
+        None::<&str>,
+    )?;
+    Menu::with_items(
+        app,
+        &[&open, &refresh, &PredefinedMenuItem::separator(app)?, &quit],
+    )
 }
 
 /// After a language change: the tray, if it is up, gets a menu in the new one.
