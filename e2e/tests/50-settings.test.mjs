@@ -247,3 +247,12 @@ test("E11 update check: a note in the title bar, a setting to stop it, and the m
   await ctx.s.waitFor(async () => (await pill()) === null, "the note to clear after an up-to-date check")
   await ctx.closeAbout()
 }))
+
+test("E12 About links to Patreon to support the project", shot("E12", async () => {
+  await ctx.about()
+  await ctx.trap("plugin:opener|open_url", null)
+  await (await ctx.s.waitFor(() => ctx.s.byText("[role=dialog] button", "Support"), "the Support button")).click()
+  await ctx.s.waitFor(async () => (await ctx.trapped("plugin:opener|open_url")).length === 1, "Support to open a link")
+  assert.equal((await ctx.trapped("plugin:opener|open_url"))[0].url, "https://www.patreon.com/triptex")
+  await ctx.closeAbout()
+}))

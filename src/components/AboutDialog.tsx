@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react"
-import { ArrowUpCircle, CheckCircle2, Download, ExternalLink, Github, MessageSquare, RefreshCw, X } from "lucide-react"
+import { ArrowUpCircle, CheckCircle2, Download, ExternalLink, Github, Heart, MessageSquare, RefreshCw, X } from "lucide-react"
 import { getVersion } from "@tauri-apps/api/app"
 import { openUrl } from "@tauri-apps/plugin-opener"
 import { api, type UpdateCheck } from "@/lib/api"
@@ -11,6 +11,8 @@ import { useDismissible } from "@/lib/presence"
 import { cn } from "@/lib/utils"
 
 const REPO = "https://github.com/t21dev/turbo-reader"
+/** Where support goes, as in the README's Support section. */
+const SUPPORT = "https://www.patreon.com/triptex"
 
 /**
  * About Turbo Reader: the running version, a check for a newer one, and
@@ -235,7 +237,7 @@ export function AboutDialog({
           </div>
         )}
 
-        <div className="grid grid-cols-2 gap-1.5 border-t border-border px-6 py-4">
+        <div className="grid grid-cols-3 gap-1.5 border-t border-border px-6 py-4">
           <button
             type="button"
             onClick={() => void openUrl(REPO)}
@@ -251,6 +253,15 @@ export function AboutDialog({
           >
             <MessageSquare size={13} />
             Feedback
+          </button>
+          <button
+            type="button"
+            onClick={() => void openUrl(SUPPORT)}
+            title="Support Team 21 on Patreon"
+            className="row flex h-9 items-center justify-center gap-2 border border-border text-[12px] text-muted-foreground hover:bg-secondary hover:text-foreground"
+          >
+            <Heart size={13} />
+            Support
           </button>
         </div>
       </div>

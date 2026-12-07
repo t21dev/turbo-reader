@@ -17,6 +17,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   they step between folders. Settings > Feeds > After Mark all as read can
   move on to the next unread feed by itself. Off by default.
   ([#11](https://github.com/t21dev/turbo-reader/issues/11))
+- About has a Support button that opens the project's Patreon page.
 
 ### Fixed
 - Linux: the `.deb` depends on `libayatana-appindicator3-1` rather than
