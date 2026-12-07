@@ -1956,6 +1956,10 @@ mod update_tests {
     }
 }
 
+/// Set once the page has shown the window, so the Linux fallback in `lib.rs`
+/// knows to leave it alone.
+pub static REVEALED: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
 /// Show the window once the page has painted, maximized if it was left that
 /// way. Returns whether it was maximized, in which case there is no size to
 /// settle.
@@ -1971,6 +1975,7 @@ pub fn reveal_window(window: tauri::Window, state: State<AppState>) -> Result<bo
         window.maximize().map_err(e)?;
     }
     window.show().map_err(e)?;
+    REVEALED.store(true, std::sync::atomic::Ordering::Relaxed);
     let _ = window.set_focus();
     Ok(maximized)
 }

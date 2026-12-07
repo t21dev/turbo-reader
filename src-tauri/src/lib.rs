@@ -177,6 +177,8 @@ pub fn run() {
                 agent::http::init(app.handle(), &conn);
             }
             spawn_refresh_schedule(app.handle().clone());
+            #[cfg(target_os = "linux")]
+            spawn_reveal_fallback(app.handle().clone());
             Ok(())
         })
         // Saving only on a clean exit is not enough: a crash, a kill or a power
@@ -384,4 +386,31 @@ fn save_now<R: tauri::Runtime>(window: &tauri::Window<R>) {
         return;
     };
     winstate::store(&conn, &state);
+}
+
+/// The window is created hidden and the page shows it once it has painted. If
+/// WebKitGTK never paints (seen on KDE Plasma 6, issue #13), that never
+/// happens and the app runs with no window at all. Show it anyway after a few
+/// seconds: an unpainted window is better than none. A launch at login into
+/// the tray is left hidden.
+#[cfg(target_os = "linux")]
+fn spawn_reveal_fallback(app: tauri::AppHandle) {
+    std::thread::spawn(move || {
+        std::thread::sleep(Duration::from_secs(4));
+        if commands::REVEALED.load(Ordering::Relaxed) {
+            return;
+        }
+        if app
+            .try_state::<AppState>()
+            .is_some_and(|s| s.background.started_hidden())
+        {
+            return;
+        }
+        if let Some(window) = app.get_webview_window("main") {
+            if !window.is_visible().unwrap_or(true) {
+                let _ = window.show();
+                let _ = window.set_focus();
+            }
+        }
+    });
 }

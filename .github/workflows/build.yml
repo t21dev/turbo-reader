@@ -23,7 +23,7 @@ jobs:
         if: matrix.os == 'ubuntu-22.04'
         run: |
           sudo apt-get update
-          sudo apt-get install -y libgtk-3-dev libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf
+          sudo apt-get install -y libgtk-3-dev libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev patchelf
 
       - uses: actions/setup-node@v6
         with:
@@ -58,3 +58,18 @@ jobs:
       - name: Test
         working-directory: src-tauri
         run: cargo test
+
+      # The .deb must ask for libayatana-appindicator3-1: Ubuntu 24.04 and
+      # KDE Neon no longer ship libappindicator3-1, so a package that names it
+      # cannot be installed (#13). The bundler picks whichever library it
+      # finds at build time.
+      - name: Check the .deb dependencies (Linux)
+        if: matrix.os == 'ubuntu-22.04'
+        shell: bash
+        run: |
+          npx tauri build --bundles deb
+          deb=$(ls src-tauri/target/release/bundle/deb/*.deb | head -n 1)
+          depends=$(dpkg-deb -f "$deb" Depends)
+          echo "Depends: $depends"
+          echo "$depends" | grep -q 'libayatana-appindicator3-1'
+          ! echo "$depends" | grep -qE '(^|[ ,|])libappindicator3-1'

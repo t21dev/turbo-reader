@@ -92,6 +92,9 @@ impl Live {
     pub fn low_memory_hidden(&self) -> bool {
         self.low_memory_hidden.load(Ordering::Relaxed)
     }
+    pub fn started_hidden(&self) -> bool {
+        self.started_hidden.load(Ordering::Relaxed)
+    }
     fn set(&self, prefs: Prefs) {
         self.close_to_tray
             .store(prefs.close_to_tray, Ordering::Relaxed);
@@ -255,7 +258,7 @@ pub fn set_background(
 /// the tray on). The page asks before showing itself.
 #[tauri::command]
 pub fn start_hidden(state: State<AppState>) -> bool {
-    state.background.started_hidden.load(Ordering::Relaxed)
+    state.background.started_hidden()
 }
 
 /* ---------------------------- notifications ----------------------------- */
