@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from "react"
+import { t } from "@/lib/i18n"
 
 /**
  * App-wide messages.
@@ -35,15 +36,16 @@ export function dismissToast(id: number) {
 /** The message an invoke rejection carries, without the plumbing around it. */
 export function reason(err: unknown): string {
   const text = err instanceof Error ? err.message : String(err)
-  return text.replace(/^Error:\s*/, "").trim() || "Something went wrong."
+  return text.replace(/^Error:\s*/, "").trim() || t("Something went wrong.")
 }
 
-/** Run an action, reporting its failure instead of swallowing it. */
+/** Run an action, reporting its failure instead of swallowing it. `what` is
+    English, translated here: callers pass `m("Moving the feed")`. */
 export async function attempt<T>(what: string, fn: () => Promise<T>): Promise<T | undefined> {
   try {
     return await fn()
   } catch (err) {
-    notify(`${what} failed: ${reason(err)}`, "error")
+    notify(t("{what} failed: {reason}", { what: t(what), reason: reason(err) }), "error")
     return undefined
   }
 }

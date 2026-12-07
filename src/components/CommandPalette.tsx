@@ -5,7 +5,8 @@ import { FeedIcon } from "@/components/FeedIcon"
 import { useDismissible } from "@/lib/presence"
 import { cn, hostOf, relativeTime } from "@/lib/utils"
 import { fuzzyFilter } from "@/lib/fuzzy"
-import { SETTINGS_INDEX, type SettingEntry, type SettingTarget } from "@/lib/settingsIndex"
+import { SETTINGS_INDEX, settingSearchFields, type SettingEntry, type SettingTarget } from "@/lib/settingsIndex"
+import { t, tx } from "@/lib/i18n"
 
 type Hit =
   | { kind: "folder"; group: Group }
@@ -66,7 +67,7 @@ export function CommandPalette({
     }
     let live = true
     setSearching(true)
-    const t = window.setTimeout(() => {
+    const timer = window.setTimeout(() => {
       api
         .listItems({ scope: "all", search: query.trim(), hideDuplicates: true, limit: MAX_ARTICLES })
         .then((rows) => live && setArticles(rows))
@@ -75,7 +76,7 @@ export function CommandPalette({
     }, 120)
     return () => {
       live = false
-      window.clearTimeout(t)
+      window.clearTimeout(timer)
     }
   }, [q, query])
 
@@ -87,7 +88,7 @@ export function CommandPalette({
         : [...sources].sort((a, b) => b.unread - a.unread)
     ).slice(0, MAX_SOURCES)
     const settings = q
-      ? fuzzyFilter(q, SETTINGS_INDEX, (e) => [e.label, `${e.place} ${e.label}`, e.keywords]).slice(0, MAX_SETTINGS)
+      ? fuzzyFilter(q, SETTINGS_INDEX, settingSearchFields).slice(0, MAX_SETTINGS)
       : []
     return [
       ...settings.map((setting) => ({ kind: "setting" as const, setting })),
@@ -131,10 +132,10 @@ export function CommandPalette({
   }
 
   const sections: { title: string; kind: Hit["kind"] }[] = [
-    { title: "Settings", kind: "setting" },
-    { title: "Folders", kind: "folder" },
-    { title: q ? "Feeds" : "Feeds with the most unread", kind: "source" },
-    { title: "Articles", kind: "article" },
+    { title: t("Settings"), kind: "setting" },
+    { title: t("Folders"), kind: "folder" },
+    { title: q ? t("Feeds") : t("Feeds with the most unread"), kind: "source" },
+    { title: t("Articles"), kind: "article" },
   ]
   const empty = q && !searching && hits.length === 1
 
@@ -149,7 +150,7 @@ export function CommandPalette({
       <div
         role="dialog"
         aria-modal="true"
-        aria-label="Search"
+        aria-label={t("Search")}
         className={cn(
           "flex max-h-[min(560px,70vh)] w-full max-w-[600px] flex-col self-start overflow-hidden rounded-xl border border-border bg-popover shadow-float",
           closing ? "animate-pop-out" : "animate-pop",
@@ -170,7 +171,7 @@ export function CommandPalette({
             onKeyDown={onKey}
             spellCheck={false}
             autoComplete="off"
-            placeholder="Search feeds, articles and settings"
+            placeholder={t("Search feeds, articles and settings")}
             className="h-12 min-w-0 flex-1 bg-transparent text-[14px] text-foreground outline-hidden placeholder:text-subtle"
           />
           <kbd className="shrink-0 rounded-md border border-border bg-background px-1.5 py-0.5 font-mono text-[10.5px] text-subtle">
@@ -199,9 +200,9 @@ export function CommandPalette({
           })}
 
           {q && searching && articles.length === 0 && (
-            <p className="px-2.5 py-2 text-[12px] text-subtle">Searching articles</p>
+            <p className="px-2.5 py-2 text-[12px] text-subtle">{t("Searching articles")}</p>
           )}
-          {empty && <p className="px-2.5 py-2 text-[12px] text-subtle">No feeds, articles or settings match.</p>}
+          {empty && <p className="px-2.5 py-2 text-[12px] text-subtle">{t("No feeds, articles or settings match.")}</p>}
 
           {q &&
             hits.map((hit, index) =>
@@ -210,7 +211,7 @@ export function CommandPalette({
                   <Row index={index} active={index === active} onHover={setActive} onChoose={() => choose(hit)}>
                     <Search size={13} className="shrink-0 text-subtle" />
                     <span className="min-w-0 truncate text-[12.5px] text-muted-foreground">
-                      Show every article matching <span className="text-foreground">{hit.query}</span>
+                      {tx("Show every article matching {query}", { query: <span className="text-foreground">{hit.query}</span> })}
                     </span>
                   </Row>
                 </div>
@@ -218,16 +219,16 @@ export function CommandPalette({
             )}
 
           {!q && sources.length === 0 && (
-            <p className="px-2.5 py-2 text-[12px] text-subtle">Add a feed first, then search it from here.</p>
+            <p className="px-2.5 py-2 text-[12px] text-subtle">{t("Add a feed first, then search it from here.")}</p>
           )}
         </div>
 
         <div className="flex items-center gap-3 border-t border-border px-4 py-2 text-[11px] text-subtle">
           <span>
-            <Key>↑</Key> <Key>↓</Key> to move
+            {tx("{up} {down} to move", { up: <Key>↑</Key>, down: <Key>↓</Key> })}
           </span>
           <span>
-            <Key>Enter</Key> to open
+            {tx("{key} to open", { key: <Key>Enter</Key> })}
           </span>
         </div>
       </div>
@@ -271,8 +272,8 @@ function HitBody({ hit }: { hit: Hit }) {
     return (
       <>
         <Settings2 size={14} className="shrink-0 text-subtle" />
-        <span className="min-w-0 flex-1 truncate text-[12.5px] text-foreground">{hit.setting.label}</span>
-        <span className="shrink-0 text-[11px] text-subtle">{hit.setting.place}</span>
+        <span className="min-w-0 flex-1 truncate text-[12.5px] text-foreground">{t(hit.setting.label)}</span>
+        <span className="shrink-0 text-[11px] text-subtle">{t(hit.setting.place)}</span>
       </>
     )
   }
@@ -301,7 +302,7 @@ function HitBody({ hit }: { hit: Hit }) {
       <>
         <span
           className={cn("h-1.5 w-1.5 shrink-0 rounded-full", it.read ? "bg-transparent" : "bg-unread")}
-          aria-label={it.read ? undefined : "Unread"}
+          aria-label={it.read ? undefined : t("Unread")}
         />
         <span className={cn("min-w-0 flex-1 truncate text-[12.5px]", it.read ? "text-muted-foreground" : "text-foreground")}>
           {it.title}

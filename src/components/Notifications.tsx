@@ -8,6 +8,7 @@ import { SKILLS_CHANGED } from "@/components/SkillSettings"
 import { Menu } from "@/components/Menu"
 import { useDismissible } from "@/lib/presence"
 import { cn, relativeTime } from "@/lib/utils"
+import { t, tn, tx } from "@/lib/i18n"
 
 /** A short history plus what needs attention: failing feeds and an update. */
 function useSummary() {
@@ -31,7 +32,7 @@ function useOutdatedSkills() {
   const load = useCallback(() => {
     api
       .skillStatus()
-      .then((all) => setSkills(all.filter((t) => t.outdated)))
+      .then((all) => setSkills(all.filter((s) => s.outdated)))
       .catch(() => undefined)
   }, [])
   useEffect(() => {
@@ -76,8 +77,8 @@ function Entry({
         <button
           type="button"
           onClick={() => onRemove(n)}
-          aria-label="Remove"
-          title="Remove"
+          aria-label={t("Remove")}
+          title={t("Remove")}
           className="row -mr-1 grid h-6 w-6 shrink-0 place-items-center text-subtle opacity-0 hover:bg-elevated hover:text-foreground focus-visible:opacity-100 group-hover:opacity-100"
         >
           <X size={12} />
@@ -111,10 +112,10 @@ function Attention({
   retrying: ReadonlySet<number>
 }) {
   const [updating, setUpdating] = useState<string | null>(null)
-  async function updateSkill(t: SkillTarget) {
-    setUpdating(t.id)
+  async function updateSkill(skill: SkillTarget) {
+    setUpdating(skill.id)
     try {
-      await api.skillInstall(t.id)
+      await api.skillInstall(skill.id)
       window.dispatchEvent(new Event(SKILLS_CHANGED))
     } finally {
       setUpdating(null)
@@ -123,7 +124,7 @@ function Attention({
   return (
     <section className="p-1.5">
       <div className="flex items-center justify-between pl-2.5 pr-1">
-        <p className="pb-1 pt-1 text-[11px] font-medium uppercase tracking-wider text-subtle">Needs attention</p>
+        <p className="pb-1 pt-1 text-[11px] font-medium uppercase tracking-wider text-subtle">{t("Needs attention")}</p>
         {failing.length > 0 && (
           <button
             type="button"
@@ -131,8 +132,8 @@ function Attention({
               onDone()
               onRefresh()
             }}
-            title="Retry every feed"
-            aria-label="Retry every feed"
+            title={t("Retry every feed")}
+            aria-label={t("Retry every feed")}
             className="row grid h-6 w-6 place-items-center text-muted-foreground hover:bg-secondary hover:text-foreground"
           >
             <RefreshCw size={12} />
@@ -144,7 +145,7 @@ function Attention({
           <li className="flex items-start gap-2.5 rounded-lg px-2.5 py-2">
             <ArrowUpCircle size={14} className="mt-px shrink-0 text-system" />
             <span className="min-w-0 flex-1 text-[12.5px] text-foreground">
-              Turbo Reader <span className="tabular">{update.latest}</span> is out
+              {tx("Turbo Reader {version} is out", { version: <span className="tabular">{update.latest}</span> })}
             </span>
             <button
               type="button"
@@ -154,26 +155,26 @@ function Attention({
               }}
               className="row h-6 shrink-0 px-2 text-[11.5px] text-system hover:bg-secondary"
             >
-              Get it
+              {t("Get it")}
             </button>
           </li>
         )}
-        {skills.map((t) => (
-          <li key={t.id} className="flex items-start gap-2.5 rounded-lg px-2.5 py-2" data-outdated-skill>
+        {skills.map((skill) => (
+          <li key={skill.id} className="flex items-start gap-2.5 rounded-lg px-2.5 py-2" data-outdated-skill>
             <Sparkles size={14} className="mt-px shrink-0 text-system" />
             <span className="min-w-0 flex-1 text-[12.5px] text-foreground">
-              The Turbo Reader skill for {t.label} is out of date
+              {t("The Turbo Reader skill for {agent} is out of date", { agent: skill.label })}
               <span className="block text-[11.5px] text-subtle">
-                {t.installed === "0" ? "An old copy" : `v${t.installed}`} → v{t.current}
+                {skill.installed === "0" ? t("An old copy") : `v${skill.installed}`} → v{skill.current}
               </span>
             </span>
             <button
               type="button"
               disabled={updating !== null}
-              onClick={() => void updateSkill(t)}
+              onClick={() => void updateSkill(skill)}
               className="row h-6 shrink-0 px-2 text-[11.5px] text-system hover:bg-secondary disabled:opacity-50"
             >
-              {updating === t.id ? "Updating" : "Update"}
+              {updating === skill.id ? t("Updating") : t("Update")}
             </button>
           </li>
         ))}
@@ -188,7 +189,7 @@ function Attention({
               }}
               className="min-w-0 flex-1 text-left"
             >
-              <span className="block truncate text-[12.5px] text-foreground">{f.name} is failing</span>
+              <span className="block truncate text-[12.5px] text-foreground">{t("{feed} is failing", { feed: f.name })}</span>
               <span className="block truncate text-[11.5px] text-subtle" title={f.error}>
                 {f.error}
               </span>
@@ -197,12 +198,12 @@ function Attention({
               type="button"
               disabled={retrying.has(f.id)}
               onClick={() => onRetryFeed(f.id)}
-              title={`Fetch ${f.name} again now`}
-              aria-label={`Retry ${f.name}`}
+              title={t("Fetch {feed} again now", { feed: f.name })}
+              aria-label={t("Retry {feed}", { feed: f.name })}
               className="row flex h-6 shrink-0 items-center gap-1 px-2 text-[11.5px] text-system hover:bg-secondary disabled:opacity-60"
             >
               <RefreshCw size={11} className={cn(retrying.has(f.id) && "animate-spin")} aria-hidden />
-              {retrying.has(f.id) ? "Retrying" : "Retry"}
+              {retrying.has(f.id) ? t("Retrying") : t("Retry")}
             </button>
           </li>
         ))}
@@ -242,7 +243,7 @@ export function NotificationBell({
     <>
       <Menu
         width={380}
-        label="Notifications"
+        label={t("Notifications")}
         role="dialog"
         trigger={({ open, toggle }) => (
           <button
@@ -254,8 +255,8 @@ export function NotificationBell({
                 void api.notificationsMarkSeen().then(reload)
               }
             }}
-            title={attention ? `${attention} need${attention === 1 ? "s" : ""} attention` : "Notifications"}
-            aria-label="Notifications"
+            title={attention ? tn(attention, "{count} needs attention", "{count} need attention") : t("Notifications")}
+            aria-label={t("Notifications")}
             className={cn(
               "row relative grid h-7 w-7 place-items-center hover:bg-secondary hover:text-foreground",
               open ? "bg-secondary text-foreground" : "text-muted-foreground",
@@ -292,7 +293,7 @@ export function NotificationBell({
             )}
 
             <section className={cn("p-1.5", attention > 0 && "border-t border-border")}>
-              <p className="px-2.5 pb-1 pt-1 text-[11px] font-medium uppercase tracking-wider text-subtle">Recent</p>
+              <p className="px-2.5 pb-1 pt-1 text-[11px] font-medium uppercase tracking-wider text-subtle">{t("Recent")}</p>
               {summary && summary.recent.length > 0 ? (
                 <ul>
                   {summary.recent.map((n) => (
@@ -308,8 +309,7 @@ export function NotificationBell({
                 </ul>
               ) : (
                 <p className="px-2.5 pb-2 pt-1 text-[12px] leading-relaxed text-subtle">
-                  Nothing yet. Refreshes that find articles while you are away, and changes AI agents make, show up
-                  here.
+                  {t("Nothing yet. Refreshes that find articles while you are away, and changes AI agents make, show up here.")}
                 </p>
               )}
             </section>
@@ -325,7 +325,7 @@ export function NotificationBell({
                 }}
                 className="row h-7 px-2 text-[12px] text-muted-foreground hover:bg-secondary hover:text-foreground"
               >
-                View all
+                {t("View all")}
               </button>
               {summary && summary.recent.length > 0 && (
                 <button
@@ -333,7 +333,7 @@ export function NotificationBell({
                   onClick={() => void api.notificationsClear().then(reload)}
                   className="row h-7 px-2 text-[12px] text-muted-foreground hover:bg-secondary hover:text-foreground"
                 >
-                  Clear all
+                  {t("Clear all")}
                 </button>
               )}
             </div>
@@ -427,7 +427,7 @@ function AllNotifications({
       >
         <div className="flex h-[52px] shrink-0 items-center justify-between border-b border-border px-5">
           <h2 id="notifications-title" className="text-[14px] font-semibold tracking-tight">
-            Notifications
+            {t("Notifications")}
           </h2>
           <div className="flex items-center gap-0.5">
             {items.length > 0 && (
@@ -442,14 +442,14 @@ function AllNotifications({
                 className="row flex h-7 items-center gap-1.5 px-2 text-[12px] text-muted-foreground hover:bg-secondary hover:text-foreground"
               >
                 <Trash2 size={12} />
-                Clear all
+                {t("Clear all")}
               </button>
             )}
             <button
               type="button"
               onClick={dismiss}
-              title="Close (Esc)"
-              aria-label="Close notifications"
+              title={t("Close (Esc)")}
+              aria-label={t("Close notifications")}
               className="row grid h-7 w-7 place-items-center text-muted-foreground hover:bg-secondary hover:text-foreground"
             >
               <X size={14} />
@@ -472,12 +472,11 @@ function AllNotifications({
             </div>
           )}
           {attention && (
-            <p className="px-2.5 pb-1 pt-1 text-[11px] font-medium uppercase tracking-wider text-subtle">History</p>
+            <p className="px-2.5 pb-1 pt-1 text-[11px] font-medium uppercase tracking-wider text-subtle">{t("History")}</p>
           )}
           {items.length === 0 && !loading ? (
             <p className={cn("px-3 text-center text-[12px] leading-relaxed text-subtle", attention ? "py-6" : "py-10")}>
-              No history yet. Refreshes that find articles while you are away, and changes AI agents make, show up
-              here.
+              {t("No history yet. Refreshes that find articles while you are away, and changes AI agents make, show up here.")}
             </p>
           ) : (
             <ul>
@@ -506,7 +505,7 @@ function AllNotifications({
                 onClick={() => void more(items[items.length - 1]?.id)}
                 className="row flex h-8 items-center px-3 text-[12px] text-muted-foreground hover:bg-secondary hover:text-foreground disabled:opacity-50"
               >
-                {loading ? "Loading" : "Load more"}
+                {loading ? t("Loading") : t("Load more")}
               </button>
             </div>
           )}

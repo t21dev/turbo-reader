@@ -3,6 +3,7 @@ import { Play } from "lucide-react"
 import { openUrl } from "@tauri-apps/plugin-opener"
 import { embedUrl, posterUrl } from "@/lib/youtube"
 import { cn } from "@/lib/utils"
+import { t } from "@/lib/i18n"
 
 /**
  * The video at the top of a YouTube article.
@@ -45,7 +46,7 @@ export function VideoBlock({
     <button
       type="button"
       onClick={() => (inline ? setPlaying(true) : void openUrl(link))}
-      title={inline ? "Play here" : "Open on YouTube"}
+      title={inline ? t("Play here") : t("Open on YouTube")}
       className={cn(
         "group relative mb-6 block aspect-video w-full overflow-hidden rounded-xl bg-secondary",
         "transition-[scale,box-shadow] duration-200 ease-out",

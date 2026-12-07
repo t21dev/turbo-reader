@@ -98,14 +98,14 @@ const SERIF_FALLBACK =
   'Georgia, "Iowan Old Style", "Times New Roman", "Noto Serif", serif, "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji"'
 
 export const READER_FONTS: { key: ReaderFont; label: string; note: string; stack: string }[] = [
-  { key: "sans", label: "Geist", note: "The app's own sans", stack: `"Geist Variable", ${SANS_FALLBACK}` },
-  { key: "libron", label: "Libron", note: "Serif tuned for e-readers", stack: `"Libron", ${SERIF_FALLBACK}` },
-  { key: "literata", label: "Literata", note: "Made for long e-book reading", stack: `"Literata Variable", ${SERIF_FALLBACK}` },
-  { key: "sourceserif", label: "Source Serif", note: "Adobe's screen text serif", stack: `"Source Serif 4 Variable", ${SERIF_FALLBACK}` },
-  { key: "merriweather", label: "Merriweather", note: "Drawn for reading on screens", stack: `"Merriweather Variable", ${SERIF_FALLBACK}` },
-  { key: "atkinson", label: "Atkinson", note: "Hyperlegible, for low vision", stack: `"Atkinson Hyperlegible Next Variable", ${SANS_FALLBACK}` },
-  { key: "serif", label: "System serif", note: "Georgia, nothing extra loaded", stack: SERIF_FALLBACK },
-  { key: "mono", label: "Mono", note: "Geist Mono", stack: `"Geist Mono Variable", ui-monospace, monospace, ${SANS_FALLBACK}` },
+  { key: "sans", label: "Geist", note: m("The app's own sans"), stack: `"Geist Variable", ${SANS_FALLBACK}` },
+  { key: "libron", label: "Libron", note: m("Serif tuned for e-readers"), stack: `"Libron", ${SERIF_FALLBACK}` },
+  { key: "literata", label: "Literata", note: m("Made for long e-book reading"), stack: `"Literata Variable", ${SERIF_FALLBACK}` },
+  { key: "sourceserif", label: "Source Serif", note: m("Adobe's screen text serif"), stack: `"Source Serif 4 Variable", ${SERIF_FALLBACK}` },
+  { key: "merriweather", label: "Merriweather", note: m("Drawn for reading on screens"), stack: `"Merriweather Variable", ${SERIF_FALLBACK}` },
+  { key: "atkinson", label: "Atkinson", note: m("Hyperlegible, for low vision"), stack: `"Atkinson Hyperlegible Next Variable", ${SANS_FALLBACK}` },
+  { key: "serif", label: m("System serif"), note: m("Georgia, nothing extra loaded"), stack: SERIF_FALLBACK },
+  { key: "mono", label: m("Mono"), note: "Geist Mono", stack: `"Geist Mono Variable", ui-monospace, monospace, ${SANS_FALLBACK}` },
 ]
 
 /** The stack for a font installed on the computer. The name is the family

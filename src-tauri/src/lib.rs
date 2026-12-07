@@ -24,6 +24,7 @@ mod rank;
 mod readable;
 mod skill;
 mod storage;
+mod strings;
 mod winstate;
 
 use commands::AppState;
@@ -253,6 +254,7 @@ pub fn run() {
             }
         })
         .invoke_handler(tauri::generate_handler![
+            strings::set_ui_strings,
             commands::list_groups,
             notifications::notifications_summary,
             notifications::notifications_page,

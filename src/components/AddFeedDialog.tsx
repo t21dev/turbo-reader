@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react"
 import { AlertCircle, CheckCircle2, Loader2, Rss, Search } from "lucide-react"
 import { api, type Group, type SourcePreview } from "@/lib/api"
+import { t, tn, tx } from "@/lib/i18n"
 import { reason } from "@/lib/notify"
 import { useDismissible } from "@/lib/presence"
 import { cn, relativeTime } from "@/lib/utils"
@@ -49,8 +50,8 @@ function Body({ groups, defaultGroupId, onClose, onAdded, onShowExisting }: Prop
   const checkId = useRef(0)
 
   useEffect(() => {
-    const t = window.setTimeout(() => input.current?.focus(), 30)
-    return () => window.clearTimeout(t)
+    const timer = window.setTimeout(() => input.current?.focus(), 30)
+    return () => window.clearTimeout(timer)
   }, [])
 
   useEffect(() => {
@@ -123,11 +124,10 @@ function Body({ groups, defaultGroupId, onClose, onAdded, onShowExisting }: Prop
       >
         <div className="px-5 pb-4 pt-4">
           <h2 id="add-feed-title" className="text-[13.5px] font-semibold tracking-tight">
-            Add a feed
+            {t("Add a feed")}
           </h2>
           <p className="mt-1 text-[12px] leading-relaxed text-muted-foreground">
-            Paste a feed address, or just the site. Turbo Reader finds the feed a site
-            advertises.
+            {t("Paste a feed address, or just the site. Turbo Reader finds the feed a site advertises.")}
           </p>
 
           <div className="mt-3.5 flex gap-1.5">
@@ -142,8 +142,8 @@ function Body({ groups, defaultGroupId, onClose, onAdded, onShowExisting }: Prop
                   setState({ step: "idle" })
                 }
               }}
-              placeholder="example.com or https://example.com/feed"
-              aria-label="Feed or site address"
+              placeholder={t("example.com or https://example.com/feed")}
+              aria-label={t("Feed or site address")}
               spellCheck={false}
               autoComplete="off"
               className="h-9 min-w-0 flex-1 rounded-lg border border-input bg-secondary px-2.5 font-mono text-[12px] outline-hidden transition-colors duration-150 ease-out placeholder:text-subtle focus:border-system"
@@ -159,7 +159,7 @@ function Body({ groups, defaultGroupId, onClose, onAdded, onShowExisting }: Prop
               ) : (
                 <Search size={13} />
               )}
-              Check
+              {t("Check")}
             </button>
           </div>
 
@@ -185,9 +185,9 @@ function Body({ groups, defaultGroupId, onClose, onAdded, onShowExisting }: Prop
                   <p className="truncate font-mono text-[11px] text-subtle">{preview.url}</p>
                   <p className="mt-1 text-[11.5px] text-muted-foreground">
                     {preview.itemCount === 0
-                      ? "No articles yet"
-                      : `${preview.itemCount} article${preview.itemCount === 1 ? "" : "s"}`}
-                    {preview.discovered && " · found on the page you entered"}
+                      ? t("No articles yet")
+                      : tn(preview.itemCount, "{count} article", "{count} articles")}
+                    {preview.discovered && ` · ${t("found on the page you entered")}`}
                   </p>
                 </div>
               </div>
@@ -209,7 +209,7 @@ function Body({ groups, defaultGroupId, onClose, onAdded, onShowExisting }: Prop
                 <p className="mt-2.5 flex items-center gap-2 border-t border-border pt-2.5 text-[12px] text-muted-foreground">
                   <CheckCircle2 size={14} className="shrink-0 text-system" />
                   <span className="min-w-0 flex-1">
-                    Already subscribed as <span className="text-foreground">{preview.existing.name}</span>.
+                    {tx("Already subscribed as {name}.", { name: <span className="text-foreground">{preview.existing.name}</span> })}
                   </span>
                   <button
                     type="button"
@@ -219,18 +219,18 @@ function Body({ groups, defaultGroupId, onClose, onAdded, onShowExisting }: Prop
                     }}
                     className="shrink-0 text-system underline underline-offset-2"
                   >
-                    Show it
+                    {t("Show it")}
                   </button>
                 </p>
               ) : (
                 <label className="mt-2.5 flex items-center gap-2 border-t border-border pt-2.5 text-[12px] text-muted-foreground">
-                  <span className="shrink-0">Folder</span>
+                  <span className="shrink-0">{t("Folder")}</span>
                   <select
                     value={groupId ?? ""}
                     onChange={(e) => setGroupId(e.target.value ? Number(e.target.value) : null)}
                     className="h-8 min-w-0 flex-1 rounded-md border border-border bg-secondary px-2 text-[12px] text-foreground outline-hidden focus:border-system"
                   >
-                    <option value="">No folder</option>
+                    <option value="">{t("No folder")}</option>
                     {groups.map((g) => (
                       <option key={g.id} value={g.id}>
                         {g.name}
@@ -249,14 +249,14 @@ function Body({ groups, defaultGroupId, onClose, onAdded, onShowExisting }: Prop
             onClick={dismiss}
             className="row h-8 px-3 text-[12px] text-muted-foreground hover:bg-secondary hover:text-foreground"
           >
-            Cancel
+            {t("Cancel")}
           </button>
           <button
             ref={addBtn}
             type="button"
             onClick={() => void add()}
             disabled={!canAdd}
-            title={preview ? undefined : "Check the address first"}
+            title={preview ? undefined : t("Check the address first")}
             className={cn(
               "row flex h-8 items-center gap-1.5 bg-primary px-3 text-[12px] font-medium text-primary-foreground",
               "transition-[background-color,scale] duration-150 ease-out hover:bg-primary/90 active:scale-[0.97]",
@@ -264,7 +264,7 @@ function Body({ groups, defaultGroupId, onClose, onAdded, onShowExisting }: Prop
             )}
           >
             {state.step === "adding" && <Loader2 size={13} className="animate-spin" />}
-            Add feed
+            {t("Add feed")}
           </button>
         </div>
       </form>

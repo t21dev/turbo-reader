@@ -5,6 +5,7 @@ import { cn, relativeTime } from "@/lib/utils"
 import { Menu, MenuItem, MenuSeparator } from "@/components/Menu"
 import { FeedIcon } from "@/components/FeedIcon"
 import { hintFor, titled, useBindings } from "@/lib/keymap"
+import { t, tn, useLanguage } from "@/lib/i18n"
 
 type Props = {
   items: ItemSummary[]
@@ -69,7 +70,7 @@ export function ArticleList(p: Props) {
                 p.onSearch("")
               }
             }}
-            placeholder="Search articles"
+            placeholder={t("Search articles")}
             className="h-7 w-full rounded-md border border-transparent bg-secondary pl-7 pr-2 text-[12px] outline-hidden transition-colors duration-150 ease-out placeholder:text-subtle focus:border-system"
           />
         </div>
@@ -100,7 +101,7 @@ export function ArticleList(p: Props) {
 
         {!p.loading && p.items.length === 0 && (
           <p className="animate-rise px-4 py-10 text-center text-[12px] text-subtle">
-            Nothing here yet.
+            {t("Nothing here yet.")}
           </p>
         )}
       </div>
@@ -127,6 +128,7 @@ const ArticleRow = memo(function ArticleRow({
   onStar: (item: ItemSummary) => void
   onHide: (item: ItemSummary) => void
 }) {
+  useLanguage()
   return (
     <article
       onClick={() => onSelect(it)}
@@ -155,7 +157,7 @@ const ArticleRow = memo(function ArticleRow({
                 e.stopPropagation()
                 onHide(it)
               }}
-              title="Hide article"
+              title={t("Hide article")}
               className="shrink-0 opacity-0 transition-opacity duration-150 hover:text-foreground group-hover:opacity-70"
             >
               <EyeOff size={12} />
@@ -166,7 +168,7 @@ const ArticleRow = memo(function ArticleRow({
                 e.stopPropagation()
                 onStar(it)
               }}
-              title={it.starred ? "Unstar" : "Star"}
+              title={it.starred ? t("Unstar") : t("Star")}
               className={cn(
                 "shrink-0 transition-opacity duration-150 hover:opacity-100",
                 it.starred ? "opacity-100" : "opacity-0 group-hover:opacity-70",
@@ -223,7 +225,7 @@ export function ViewControls(p: {
       <button
         type="button"
         onClick={p.onToggleUnread}
-        title={p.unreadOnly ? "Showing unread only (u)" : "Showing all articles (u)"}
+        title={p.unreadOnly ? t("Showing unread only (u)") : t("Showing all articles (u)")}
         className={cn(
           "row grid h-7 w-7 place-items-center",
           p.unreadOnly ? "bg-elevated text-system" : "text-muted-foreground hover:bg-secondary",
@@ -234,7 +236,7 @@ export function ViewControls(p: {
       <button
         type="button"
         onClick={p.onToggleDuplicates}
-        title={p.hideDuplicates ? "Duplicates hidden (d)" : "Duplicates shown (d)"}
+        title={p.hideDuplicates ? t("Duplicates hidden (d)") : t("Duplicates shown (d)")}
         className={cn(
           "row grid h-7 w-7 place-items-center",
           p.hideDuplicates
@@ -247,7 +249,7 @@ export function ViewControls(p: {
       <button
         type="button"
         onClick={p.onToggleSort}
-        title={p.sort === "newest" ? "Newest first (t)" : "Oldest first (t)"}
+        title={p.sort === "newest" ? t("Newest first (t)") : t("Oldest first (t)")}
         className="row grid h-7 w-7 place-items-center text-muted-foreground hover:bg-secondary hover:text-foreground"
       >
         {p.sort === "newest" ? <SortDesc size={14} /> : <SortAsc size={14} />}
@@ -268,14 +270,14 @@ export function MarkAllMenu({
   useBindings()
   return (
     <Menu
-      label="Mark all as read or unread"
+      label={t("Mark all as read or unread")}
       width={196}
       trigger={({ open, toggle }) => (
         <button
           type="button"
           onClick={toggle}
           title={titled("Mark all as read or unread", "markAll")}
-          aria-label="Mark all"
+          aria-label={t("Mark all")}
           className={cn(
             "row grid h-7 w-7 place-items-center hover:bg-secondary hover:text-foreground",
             open ? "bg-secondary text-foreground" : "text-muted-foreground",
@@ -288,7 +290,7 @@ export function MarkAllMenu({
       {(close) => (
         <>
           <p className="px-2 pb-1 pt-1.5 text-[11px] font-medium uppercase tracking-wider text-subtle">
-            Mark all as read
+            {t("Mark all as read")}
           </p>
           <MenuItem
             icon={<CheckCheck size={13} />}
@@ -298,7 +300,7 @@ export function MarkAllMenu({
             }}
             hint={hintFor("markAll").toUpperCase()}
           >
-            All articles
+            {t("All articles")}
           </MenuItem>
           <MenuSeparator />
           {[1, 3, 7].map((days) => (
@@ -309,7 +311,7 @@ export function MarkAllMenu({
                 onMarkAllRead(days)
               }}
             >
-              {days} day{days === 1 ? "" : "s"} ago
+              {tn(days, "{count} day ago", "{count} days ago")}
             </MenuItem>
           ))}
           <MenuSeparator />
@@ -320,7 +322,7 @@ export function MarkAllMenu({
               onMarkAllUnread()
             }}
           >
-            Mark all as unread
+            {t("Mark all as unread")}
           </MenuItem>
         </>
       )}

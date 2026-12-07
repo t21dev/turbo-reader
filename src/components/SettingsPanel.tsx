@@ -41,7 +41,7 @@ import {
   type Density,
   type FeedReading,
 } from "@/lib/theme"
-import { LANGUAGES, SYSTEM, languageSetting, m, setLanguage, t, useLanguage } from "@/lib/i18n"
+import { LANGUAGES, SYSTEM, languageSetting, locale, m, setLanguage, t, tn, tx, useLanguage } from "@/lib/i18n"
 import { Menu, MenuItem, MenuSeparator } from "@/components/Menu"
 import { ThemePicker } from "@/components/ThemePicker"
 import { SystemFontList } from "@/components/SystemFonts"
@@ -49,20 +49,20 @@ import { UI_SCALES, setScale, useScale } from "@/lib/scale"
 import { useDismissible } from "@/lib/presence"
 import { cn } from "@/lib/utils"
 import { fuzzyFilter } from "@/lib/fuzzy"
-import { SETTINGS_INDEX, type SettingEntry } from "@/lib/settingsIndex"
+import { SETTINGS_INDEX, settingSearchFields, type SettingEntry } from "@/lib/settingsIndex"
 import { hintFor, useBindings } from "@/lib/keymap"
 
 export type SettingsTab = "appearance" | "reading" | "home" | "feeds" | "keys" | "storage" | "background" | "agents"
 
 const TABS: { key: SettingsTab; label: string; icon: React.ReactNode }[] = [
-  { key: "appearance", label: "Appearance", icon: <Palette size={14} /> },
-  { key: "reading", label: "Reading", icon: <Type size={14} /> },
-  { key: "home", label: "Home", icon: <HomeIcon size={14} /> },
-  { key: "feeds", label: "Feeds", icon: <Rss size={14} /> },
-  { key: "keys", label: "Shortcuts", icon: <Keyboard size={14} /> },
-  { key: "storage", label: "Storage", icon: <HardDrive size={14} /> },
-  { key: "background", label: "Background", icon: <BellRing size={14} /> },
-  { key: "agents", label: "AI agents", icon: <Bot size={14} /> },
+  { key: "appearance", label: m("Appearance"), icon: <Palette size={14} /> },
+  { key: "reading", label: m("Reading"), icon: <Type size={14} /> },
+  { key: "home", label: m("Home"), icon: <HomeIcon size={14} /> },
+  { key: "feeds", label: m("Feeds"), icon: <Rss size={14} /> },
+  { key: "keys", label: m("Shortcuts"), icon: <Keyboard size={14} /> },
+  { key: "storage", label: m("Storage"), icon: <HardDrive size={14} /> },
+  { key: "background", label: m("Background"), icon: <BellRing size={14} /> },
+  { key: "agents", label: m("AI agents"), icon: <Bot size={14} /> },
 ]
 
 /** The tab Settings last showed, so reopening it goes back there. */
@@ -90,14 +90,29 @@ function Section({
   )
 }
 
+/** Line widths by name, on the segmented control and in a feed's summary. */
+const LINE_WIDTH_LABELS: Record<keyof typeof LINE_WIDTHS, string> = {
+  narrow: m("Narrow"),
+  normal: m("Normal"),
+  wide: m("Wide"),
+}
+const LINE_WIDTH_LINES: Record<keyof typeof LINE_WIDTHS, string> = {
+  narrow: m("Narrow lines"),
+  normal: m("Normal lines"),
+  wide: m("Wide lines"),
+}
+
 /** A feed's own reading settings in a few words: "Vazirmatn · 112% · Right to left". */
 function describeReading(r: FeedReading): string {
   const parts: string[] = []
-  if (r.font === "system") parts.push(r.systemFont || "Installed font")
-  else if (r.font) parts.push(READER_FONTS.find((f) => f.key === r.font)?.label ?? r.font)
+  if (r.font === "system") parts.push(r.systemFont || t("Installed font"))
+  else if (r.font) {
+    const label = READER_FONTS.find((f) => f.key === r.font)?.label
+    parts.push(label ? t(label) : r.font)
+  }
   if (r.fontSize) parts.push(`${Math.round(r.fontSize * 100)}%`)
-  if (r.lineWidth) parts.push(`${r.lineWidth[0].toUpperCase()}${r.lineWidth.slice(1)} lines`)
-  if (r.direction) parts.push(r.direction === "rtl" ? "Right to left" : "Left to right")
+  if (r.lineWidth) parts.push(t(LINE_WIDTH_LINES[r.lineWidth]))
+  if (r.direction) parts.push(r.direction === "rtl" ? t("Right to left") : t("Left to right"))
   return parts.join(" · ")
 }
 
@@ -109,11 +124,12 @@ function FeedReadingList({ sources }: { sources: Source[] }) {
     .map(([id, r]) => ({ id: Number(id), r, name: sources.find((s) => s.id === Number(id))?.name }))
     .filter((x) => x.name !== undefined)
   return (
-    <Field label="Feeds with their own settings">
+    <Field label={t("Feeds with their own settings")}>
       {rows.length === 0 ? (
         <p className="text-[11.5px] leading-relaxed text-subtle">
-          None yet. In an article, open ··· and switch Typography to This feed to give its feed settings of
-          its own.
+          {t(
+            "None yet. In an article, open ··· and switch Typography to This feed to give its feed settings of its own.",
+          )}
         </p>
       ) : (
         <ul className="space-y-0.5">
@@ -126,10 +142,10 @@ function FeedReadingList({ sources }: { sources: Source[] }) {
               <button
                 type="button"
                 onClick={() => theme.clearFeed(x.id)}
-                title={`Read ${x.name} with the global settings`}
+                title={t("Read {feed} with the global settings", { feed: x.name ?? "" })}
                 className="row h-7 shrink-0 px-2.5 text-[12px] text-muted-foreground hover:bg-elevated hover:text-foreground"
               >
-                Reset
+                {t("Reset")}
               </button>
             </li>
           ))}
@@ -145,7 +161,7 @@ function CustomSwatch() {
   const on = theme.accent === "custom"
   return (
     <label
-      title="Custom colour"
+      title={t("Custom colour")}
       className={cn(
         "relative grid h-6 w-6 cursor-pointer place-items-center overflow-hidden rounded-full border-2 transition-[box-shadow,scale] duration-200 ease-out active:scale-[0.94]",
         on ? "border-popover shadow-[0_0_0_2px_hsl(var(--foreground))]" : "border-transparent",
@@ -160,7 +176,7 @@ function CustomSwatch() {
       <Pipette size={11} className={on ? "text-background" : "text-white drop-shadow-[0_1px_2px_rgb(0_0_0/0.1),0_1px_1px_rgb(0_0_0/0.06)]"} />
       <input
         type="color"
-        aria-label="Custom accent colour"
+        aria-label={t("Custom accent colour")}
         value={theme.customAccent}
         onChange={(e) => {
           theme.set("customAccent", e.target.value)
@@ -182,7 +198,7 @@ function HexInput() {
   return (
     <div className="mt-2 flex items-center gap-2">
       <input
-        aria-label="Accent hex code"
+        aria-label={t("Accent hex code")}
         value={text}
         spellCheck={false}
         maxLength={7}
@@ -199,8 +215,8 @@ function HexInput() {
       />
       <p className="text-[11px] leading-snug text-subtle">
         {valid
-          ? "Lightened or darkened a little if it would be hard to read."
-          : "Use six hex digits, like #4f8ff7."}
+          ? t("Lightened or darkened a little if it would be hard to read.")
+          : t("Use six hex digits, like {example}.", { example: "#4f8ff7" })}
       </p>
     </div>
   )
@@ -405,7 +421,7 @@ export function SettingsPanel({
     try {
       const added = await pickAndImportOpml()
       if (added === null) return
-      setNote(`Imported ${added} feed${added === 1 ? "" : "s"}.`)
+      setNote(tn(added, "Imported {count} feed.", "Imported {count} feeds."))
       onImported()
     } catch (err) {
       setNote(String(err))
@@ -423,7 +439,7 @@ export function SettingsPanel({
     setBusy("export")
     try {
       await api.writeTextFile(path, await api.exportOpml())
-      setNote("Exported.")
+      setNote(t("Exported."))
     } catch (err) {
       setNote(String(err))
     } finally {
@@ -474,7 +490,7 @@ export function SettingsPanel({
     ? fuzzyFilter(
         query,
         SETTINGS_INDEX.filter((e) => TABS.some((t) => t.key === e.target)),
-        (e) => [e.label, `${e.place} ${e.label}`, e.keywords],
+        settingSearchFields,
       ).slice(0, 9)
     : []
 
@@ -484,7 +500,8 @@ export function SettingsPanel({
     // Two frames: one for the tab to render, one for its layout.
     requestAnimationFrame(() =>
       requestAnimationFrame(() => {
-        const want = (entry.anchor ?? entry.label).toLowerCase()
+        // Matched against the text on screen, so in the interface language.
+        const want = t(entry.anchor ?? entry.label).toLowerCase()
         const label = [...document.querySelectorAll("#settings-body p, #settings-body span, #settings-body h3")].find(
           (n) => n.textContent?.trim().toLowerCase() === want,
         )
@@ -530,7 +547,7 @@ export function SettingsPanel({
       >
         <nav className="flex w-[200px] shrink-0 flex-col border-r border-border bg-background/40 p-2">
           <h2 id="settings-title" className="px-2.5 pb-3 pt-2.5 text-[14px] font-semibold tracking-tight">
-            Settings
+            {t("Settings")}
           </h2>
           <div className="relative mb-2 px-0.5">
             <Search size={13} className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-subtle" />
@@ -548,16 +565,16 @@ export function SettingsPanel({
                   setQuery("")
                 }
               }}
-              placeholder="Search settings"
+              placeholder={t("Search settings")}
               spellCheck={false}
               autoComplete="off"
               className="h-8 w-full rounded-lg border border-border bg-background/60 pl-7 pr-2 text-[12px] outline-hidden transition-colors duration-150 ease-out placeholder:text-subtle focus:border-system"
             />
           </div>
           {query.trim() ? (
-            <div role="listbox" aria-label="Matching settings" className="space-y-0.5" data-settings-results>
+            <div role="listbox" aria-label={t("Matching settings")} className="space-y-0.5" data-settings-results>
               {found.length === 0 ? (
-                <p className="px-2.5 py-2 text-[12px] text-subtle">No setting matches.</p>
+                <p className="px-2.5 py-2 text-[12px] text-subtle">{t("No setting matches.")}</p>
               ) : (
                 found.map((e, i) => (
                   <button
@@ -572,8 +589,8 @@ export function SettingsPanel({
                       i === 0 ? "bg-secondary" : "hover:bg-secondary",
                     )}
                   >
-                    <span className="text-[12.5px] text-foreground">{e.label}</span>
-                    <span className="text-[11px] text-subtle">{e.place}</span>
+                    <span className="text-[12.5px] text-foreground">{t(e.label)}</span>
+                    <span className="text-[11px] text-subtle">{t(e.place)}</span>
                   </button>
                 ))
               )}
@@ -582,30 +599,30 @@ export function SettingsPanel({
           <div
             role="tablist"
             aria-orientation="vertical"
-            aria-label="Settings sections"
+            aria-label={t("Settings sections")}
             onKeyDown={onTabKey}
             className="space-y-0.5"
           >
-            {TABS.map((t) => (
+            {TABS.map((tb) => (
               <button
-                key={t.key}
-                id={`settings-tab-${t.key}`}
+                key={tb.key}
+                id={`settings-tab-${tb.key}`}
                 type="button"
                 role="tab"
-                aria-selected={tab === t.key}
+                aria-selected={tab === tb.key}
                 aria-controls="settings-body"
-                tabIndex={tab === t.key ? 0 : -1}
-                onClick={() => setTab(t.key)}
+                tabIndex={tab === tb.key ? 0 : -1}
+                onClick={() => setTab(tb.key)}
                 className={cn(
                   "row flex h-8 w-full items-center gap-2.5 px-2.5 text-left text-[12.5px]",
                   "focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring/50",
-                  tab === t.key
+                  tab === tb.key
                     ? "bg-elevated font-medium text-foreground"
                     : "text-muted-foreground hover:bg-secondary hover:text-foreground",
                 )}
               >
-                <span className={tab === t.key ? "text-system" : "text-subtle"}>{t.icon}</span>
-                {t.label}
+                <span className={tab === tb.key ? "text-system" : "text-subtle"}>{tb.icon}</span>
+                {t(tb.label)}
               </button>
             ))}
           </div>
@@ -615,7 +632,7 @@ export function SettingsPanel({
         <div className="flex min-w-0 flex-1 flex-col">
           <div className="flex h-[52px] shrink-0 items-center justify-between border-b border-border px-6">
             <h3 className="text-[14px] font-semibold tracking-tight text-foreground" data-settings-heading>
-              {current.label}
+              {t(current.label)}
             </h3>
             <div className="flex items-center gap-0.5">
               {resettable && (
@@ -623,17 +640,16 @@ export function SettingsPanel({
                   type="button"
                   onClick={() =>
                     confirm({
-                      title: "Reset appearance?",
-                      detail:
-                        "Theme, accent, density, animations and reading settings go back to their " +
-                        "defaults, and feeds with reading settings of their own follow them again. " +
-                        "Your feeds and articles are not touched.",
-                      confirmLabel: "Reset",
+                      title: t("Reset appearance?"),
+                      detail: t(
+                        "Theme, accent, density, animations and reading settings go back to their defaults, and feeds with reading settings of their own follow them again. Your feeds and articles are not touched.",
+                      ),
+                      confirmLabel: t("Reset"),
                       destructive: true,
                       onConfirm: () => theme.reset(),
                     })
                   }
-                  title="Reset appearance to defaults"
+                  title={t("Reset appearance to defaults")}
                   className="row grid h-7 w-7 place-items-center text-muted-foreground hover:bg-secondary hover:text-foreground"
                 >
                   <RotateCcw size={13} />
@@ -642,8 +658,8 @@ export function SettingsPanel({
               <button
                 type="button"
                 onClick={dismiss}
-                title="Close (Esc)"
-                aria-label="Close settings"
+                title={t("Close (Esc)")}
+                aria-label={t("Close settings")}
                 className="row grid h-7 w-7 place-items-center text-muted-foreground hover:bg-secondary hover:text-foreground"
               >
                 <X size={14} />
@@ -764,8 +780,8 @@ export function SettingsPanel({
         </Section>
 
         <Section hidden={tab !== "reading"}>
-          <Field label="Article font">
-            <div role="radiogroup" aria-label="Article font" className="grid grid-cols-2 gap-1.5">
+          <Field label={t("Article font")}>
+            <div role="radiogroup" aria-label={t("Article font")} className="grid grid-cols-2 gap-1.5">
               {READER_FONTS.map((f) => (
                 <button
                   key={f.key}
@@ -773,7 +789,7 @@ export function SettingsPanel({
                   role="radio"
                   aria-checked={theme.font === f.key}
                   onClick={() => theme.set("font", f.key)}
-                  title={f.note}
+                  title={t(f.note)}
                   className={cn(
                     "row flex items-baseline gap-2 border px-2.5 py-2 text-left transition-colors duration-150",
                     theme.font === f.key
@@ -786,9 +802,9 @@ export function SettingsPanel({
                   </span>
                   <span className="min-w-0">
                     <span className="block truncate text-[12px] font-medium" style={{ fontFamily: f.stack }}>
-                      {f.label}
+                      {t(f.label)}
                     </span>
-                    <span className="block truncate text-[10.5px] text-subtle">{f.note}</span>
+                    <span className="block truncate text-[10.5px] text-subtle">{t(f.note)}</span>
                   </span>
                 </button>
               ))}
@@ -801,7 +817,7 @@ export function SettingsPanel({
                   if (theme.systemFont) theme.set("font", "system")
                   setFontListOpen((v) => !v || !theme.systemFont)
                 }}
-                title="Use a font installed on this computer"
+                title={t("Use a font installed on this computer")}
                 className={cn(
                   "row flex items-baseline gap-2 border px-2.5 py-2 text-left transition-colors duration-150",
                   theme.font === "system"
@@ -820,10 +836,10 @@ export function SettingsPanel({
                     className="block truncate text-[12px] font-medium"
                     style={theme.systemFont ? { fontFamily: systemStack(theme.systemFont) } : undefined}
                   >
-                    {theme.systemFont || "From this computer"}
+                    {theme.systemFont || t("From this computer")}
                   </span>
                   <span className="block truncate text-[10.5px] text-subtle">
-                    {theme.systemFont ? "Installed font · Change" : "Any installed font"}
+                    {theme.systemFont ? `${t("Installed font")} · ${t("Change")}` : t("Any installed font")}
                   </span>
                 </span>
               </button>
@@ -839,7 +855,7 @@ export function SettingsPanel({
             )}
           </Field>
 
-          <Field label="Article text size">
+          <Field label={t("Article text size")}>
             <Segmented
               value={theme.fontSize}
               onChange={(v) => theme.set("fontSize", v)}
@@ -852,25 +868,25 @@ export function SettingsPanel({
             />
           </Field>
 
-          <Field label="Line width">
+          <Field label={t("Line width")}>
             <Segmented
               value={theme.lineWidth}
               onChange={(v) => theme.set("lineWidth", v)}
               options={(Object.keys(LINE_WIDTHS) as (keyof typeof LINE_WIDTHS)[]).map((k) => ({
                 value: k,
-                label: k[0].toUpperCase() + k.slice(1),
-                title: `${LINE_WIDTHS[k]} characters`,
+                label: t(LINE_WIDTH_LABELS[k]),
+                title: t("{count} characters", { count: LINE_WIDTHS[k] }),
               }))}
             />
           </Field>
 
-          <Field label="Text direction">
+          <Field label={t("Text direction")}>
             <Segmented
               value={theme.direction}
               onChange={(v) => theme.set("direction", v)}
               options={[
-                { value: "ltr", label: "Left to right" },
-                { value: "rtl", label: "Right to left" },
+                { value: "ltr", label: t("Left to right") },
+                { value: "rtl", label: t("Right to left") },
               ]}
             />
           </Field>
@@ -892,40 +908,40 @@ export function SettingsPanel({
         </Section>
 
         <Section hidden={tab !== "feeds"}>
-          <Field label="Check for new articles">
+          <Field label={t("Check for new articles")}>
             <Segmented
               value={prefs.refreshMinutes}
               onChange={(v) => onPrefs({ ...prefs, refreshMinutes: v })}
               options={REFRESH_CHOICES.map((m) => ({
                 value: m,
-                label: m === 0 ? "Off" : m < 60 ? `${m}m` : `${m / 60}h`,
-                title: m === 0 ? "Only when you press r" : `Every ${m} minutes`,
+                label: m === 0 ? t("Off") : m < 60 ? t("{count}m", { count: m }) : t("{count}h", { count: m / 60 }),
+                title: m === 0 ? t("Only when you press {key}", { key: "r" }) : t("Every {count} minutes", { count: m }),
               }))}
             />
             <p className="mt-1.5 text-[11px] text-subtle">
               {prefs.refreshMinutes === 0
-                ? "Manual only. Press r, or the refresh button."
-                : `Last checked ${sinceLabel(lastChecked)}.`}
+                ? t("Manual only. Press {key}, or the refresh button.", { key: "r" })
+                : t("Last checked {when}.", { when: sinceLabel(lastChecked) })}
             </p>
           </Field>
 
-          <Field label="After a refresh">
+          <Field label={t("After a refresh")}>
             <Segmented
               value={prefs.quietRefresh ? "changed" : "all"}
               onChange={(v) => onPrefs({ ...prefs, quietRefresh: v === "changed" })}
               options={[
-                { value: "changed", label: "Update what changed" },
-                { value: "all", label: "Reload everything" },
+                { value: "changed", label: t("Update what changed") },
+                { value: "all", label: t("Reload everything") },
               ]}
             />
             <p className="mt-1.5 text-[11px] leading-relaxed text-subtle">
               {prefs.quietRefresh
-                ? "A refresh with nothing new updates the feed list only, and a hidden window catches up when it is shown. Uses less CPU."
-                : "Every refresh reloads the feed list, the articles and home, even with nothing new."}
+                ? t("A refresh with nothing new updates the feed list only, and a hidden window catches up when it is shown. Uses less CPU.")
+                : t("Every refresh reloads the feed list, the articles and home, even with nothing new.")}
             </p>
           </Field>
 
-          <Field label="Order">
+          <Field label={t("Order")}>
             <Segmented
               value={prefs.feedSort}
               onChange={(v) => {
@@ -933,47 +949,47 @@ export function SettingsPanel({
                 void api.setSetting("feed_sort", v).then(onSortChanged)
               }}
               options={[
-                { value: "manual", label: "As imported" },
-                { value: "alpha", label: "Alphabetical" },
+                { value: "manual", label: t("As imported") },
+                { value: "alpha", label: t("Alphabetical") },
               ]}
             />
           </Field>
 
-          <Field label="After Mark all as read">
+          <Field label={t("After Mark all as read")}>
             <Segmented
               value={prefs.afterMarkAll}
               onChange={(v) => onPrefs({ ...prefs, afterMarkAll: v })}
               options={[
-                { value: "stay", label: "Stay here" },
-                { value: "next", label: "Next unread feed" },
+                { value: "stay", label: t("Stay here") },
+                { value: "next", label: t("Next unread feed") },
               ]}
             />
             <p className="mt-1.5 text-[11px] leading-relaxed text-subtle">
               {prefs.afterMarkAll === "next"
-                ? "Marking a feed read opens the next feed in the sidebar with unread articles. In a folder, the next folder."
+                ? t("Marking a feed read opens the next feed in the sidebar with unread articles. In a folder, the next folder.")
                 : hintFor("nextFeed") ? (
-                    <>
-                      Or press <kbd className="font-mono text-foreground">{hintFor("nextFeed")}</kbd> for the
-                      next unread feed at any time.
-                    </>
+                    tx("Or press {key} for the next unread feed at any time.", {
+                      key: <kbd className="font-mono text-foreground">{hintFor("nextFeed")}</kbd>,
+                    })
                   ) : (
-                    "Stays on the feed you marked read."
+                    t("Stays on the feed you marked read.")
                   )}
             </p>
           </Field>
 
-          <Field label="YouTube videos">
+          <Field label={t("YouTube videos")}>
             <Segmented
               value={prefs.youtubeInline ? "inline" : "browser"}
               onChange={(v) => onPrefs({ ...prefs, youtubeInline: v === "inline" })}
               options={[
-                { value: "browser", label: "Open in browser" },
-                { value: "inline", label: "Play here" },
+                { value: "browser", label: t("Open in browser") },
+                { value: "inline", label: t("Play here") },
               ]}
             />
             <p className="mt-1.5 text-[11px] leading-relaxed text-subtle">
-              Playing here embeds YouTube's own player, so Google sees the view. The
-              privacy-enhanced domain is used either way.
+              {t(
+                "Playing here embeds YouTube's own player, so Google sees the view. The privacy-enhanced domain is used either way.",
+              )}
             </p>
           </Field>
 
@@ -986,7 +1002,7 @@ export function SettingsPanel({
                 className="row flex h-9 items-center justify-center gap-2 border border-border text-[12px] text-muted-foreground hover:bg-secondary hover:text-foreground disabled:opacity-50"
               >
                 <Upload size={13} />
-                Import OPML
+                {t("Import OPML")}
               </button>
               <button
                 type="button"
@@ -995,7 +1011,7 @@ export function SettingsPanel({
                 className="row flex h-9 items-center justify-center gap-2 border border-border text-[12px] text-muted-foreground hover:bg-secondary hover:text-foreground disabled:opacity-50"
               >
                 <Download size={13} />
-                Export OPML
+                {t("Export OPML")}
               </button>
             </div>
           </Field>
@@ -1003,13 +1019,13 @@ export function SettingsPanel({
         </Section>
 
         {stats && (
-          <Section title="Library" hidden={tab !== "feeds"}>
+          <Section title={t("Library")} hidden={tab !== "feeds"}>
             <dl className="grid grid-cols-2 gap-y-2 text-[12px]">
               {[
-                ["Feeds", stats.sources.toLocaleString()],
-                ["Articles", stats.items.toLocaleString()],
-                ["Unread", stats.unread.toLocaleString()],
-                ["Starred", stats.starred.toLocaleString()],
+                [t("Feeds"), stats.sources.toLocaleString(locale())],
+                [t("Articles"), stats.items.toLocaleString(locale())],
+                [t("Unread"), stats.unread.toLocaleString(locale())],
+                [t("Starred"), stats.starred.toLocaleString(locale())],
               ].map(([k, v]) => (
                 <div key={k} className="contents">
                   <dt className="text-muted-foreground">{k}</dt>

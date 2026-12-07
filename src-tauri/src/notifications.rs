@@ -205,11 +205,16 @@ pub fn record_refresh(app: &AppHandle, since: i64) {
         .collect::<Vec<_>>()
         .join(", ");
     if feeds.len() > 4 {
-        body.push_str(&format!(" and {} more", feeds.len() - 4));
+        body = crate::strings::tr(
+            "{list} and {count} more",
+            &[("list", body), ("count", (feeds.len() - 4).to_string())],
+        );
     }
-    let title = format!(
-        "{total} new article{} while you were away",
-        if total == 1 { "" } else { "s" }
+    let title = crate::strings::trn(
+        total,
+        "{count} new article while you were away",
+        "{count} new articles while you were away",
+        &[],
     );
     let only = if feeds.len() == 1 {
         conn.query_row(

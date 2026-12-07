@@ -1,5 +1,6 @@
 import { useState } from "react"
 import { Check, Copy } from "lucide-react"
+import { t } from "@/lib/i18n"
 
 /** Copies `text`, and shows a tick for a moment once it has. */
 export function CopyButton({ text }: { text: string }) {
@@ -7,8 +8,8 @@ export function CopyButton({ text }: { text: string }) {
   return (
     <button
       type="button"
-      title="Copy"
-      aria-label="Copy"
+      title={t("Copy")}
+      aria-label={t("Copy")}
       onClick={() => {
         void navigator.clipboard.writeText(text).then(() => {
           setDone(true)

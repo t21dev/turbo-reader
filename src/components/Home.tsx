@@ -14,6 +14,7 @@ import {
 import { cn, relativeTime } from "@/lib/utils"
 import { FeedIcon } from "@/components/FeedIcon"
 import { CoverFallback } from "@/components/CoverFallback"
+import { locale, t, tn, tx } from "@/lib/i18n"
 
 type Props = {
   prefs: HomePrefs
@@ -105,14 +106,15 @@ export function Home({ prefs, onPrefs, onCustomize, onOpen, onStar, onScope, rev
   // are none.
   const noStories = !results && bands.length === 0
   const waiting = refreshing || loading
-  const windowLabel = (WINDOWS.find((w) => w.value === prefs.window)?.label ?? "in this window").toLowerCase()
+  const windowItem = WINDOWS.find((w) => w.value === prefs.window)
+  const windowLabel = (windowItem ? t(windowItem.label) : t("in this window")).toLocaleLowerCase(locale())
 
-  const dateLine = now.toLocaleDateString(undefined, {
+  const dateLine = now.toLocaleDateString(locale(), {
     weekday: "long",
     day: "numeric",
     month: "long",
   })
-  const timeLine = now.toLocaleTimeString(undefined, {
+  const timeLine = now.toLocaleTimeString(locale(), {
     hour: "2-digit",
     minute: "2-digit",
     ...(prefs.seconds ? { second: "2-digit" } : {}),
@@ -139,7 +141,7 @@ export function Home({ prefs, onPrefs, onCustomize, onOpen, onStar, onScope, rev
                 )}
               >
                 <span className="tabular block text-[1.6rem] font-semibold leading-none tracking-tight">
-                  {data.counts[w.countKey].toLocaleString()}
+                  {data.counts[w.countKey].toLocaleString(locale())}
                 </span>
                 <span
                   className={cn(
@@ -149,7 +151,7 @@ export function Home({ prefs, onPrefs, onCustomize, onOpen, onStar, onScope, rev
                       : "text-subtle group-hover:text-muted-foreground",
                   )}
                 >
-                  {w.label}
+                  {t(w.label)}
                 </span>
               </button>
             ))}
@@ -173,17 +175,17 @@ export function Home({ prefs, onPrefs, onCustomize, onOpen, onStar, onScope, rev
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               onKeyDown={(e) => e.key === "Escape" && setQuery("")}
-              placeholder="Search everything"
+              placeholder={t("Search everything")}
               className="h-10 w-full rounded-xl border border-border bg-card pl-9 pr-3 text-[13px] outline-hidden transition-colors duration-150 ease-out placeholder:text-subtle focus:border-system"
             />
           </div>
         )}
         {results && (
           <div className="mt-6">
-            <SectionHead title={`${results.length} result${results.length === 1 ? "" : "s"}`} />
+            <SectionHead title={tn(results.length, "{count} result", "{count} results", { count: results.length.toLocaleString(locale()) })} />
             {results.length === 0 ? (
               <p className="py-10 text-center text-[12px] text-subtle">
-                Nothing in your feeds matches that.
+                {t("Nothing in your feeds matches that.")}
               </p>
             ) : (
               <Headlines items={results} onOpen={onOpen} onStar={onStar} />
@@ -197,7 +199,7 @@ export function Home({ prefs, onPrefs, onCustomize, onOpen, onStar, onScope, rev
         {/* Pinned */}
         {prefs.bands.pinned && (data?.pinned.length ?? 0) > 0 && (
           <div className="animate-rise mt-7">
-            <SectionHead title="Pinned" icon={<Pin size={12} />} />
+            <SectionHead title={t("Pinned")} icon={<Pin size={12} />} />
             <div className="mt-2.5 flex flex-wrap gap-2">
               {data!.pinned.map((p) => (
                 <button
@@ -246,7 +248,7 @@ export function Home({ prefs, onPrefs, onCustomize, onOpen, onStar, onScope, rev
                       onClick={() => onScope("group", band.groupId!)}
                       className="flex items-center gap-1 text-[12px] text-subtle transition-colors duration-150 hover:text-foreground"
                     >
-                      See all
+                      {t("See all")}
                       <ArrowRight size={12} />
                     </button>
                   ) : undefined
@@ -302,11 +304,11 @@ export function Home({ prefs, onPrefs, onCustomize, onOpen, onStar, onScope, rev
             <button
               type="button"
               onClick={onCustomize}
-              title="Customize home"
+              title={t("Customize home")}
               className="row -mr-2 flex h-7 items-center gap-1.5 px-2 text-[12px] text-subtle transition-colors duration-150 ease-out hover:bg-secondary hover:text-foreground"
             >
               <SlidersHorizontal size={13} />
-              Customize
+              {t("Customize")}
             </button>
           </div>
         </header>
@@ -340,9 +342,9 @@ function StoriesPlaceholder({
   if (waiting) return <HomeSkeleton size={size} />
   return (
     <p className="animate-rise py-16 text-center text-[12px] leading-relaxed text-subtle" data-home-empty>
-      Nothing published {windowLabel} yet.
+      {t("Nothing published {window} yet.", { window: windowLabel })}
       <br />
-      Try a wider window, or refresh with <span className="text-foreground">r</span>.
+      {tx("Try a wider window, or refresh with {key}.", { key: <span className="text-foreground">r</span> })}
     </p>
   )
 }
@@ -351,7 +353,7 @@ function StoriesPlaceholder({
 function HomeSkeleton({ size }: { size: CardSize }) {
   const block = "rounded-md bg-elevated motion-safe:animate-pulse"
   return (
-    <div aria-busy="true" aria-label="Loading today's articles" data-home-skeleton>
+    <div aria-busy="true" aria-label={t("Loading today's articles")} data-home-skeleton>
       {[0, 1].map((band) => (
         <div key={band} className="animate-rise mt-9" style={{ animationDelay: `${band * 60}ms` }}>
           <div className="flex items-center gap-2 border-b border-border pb-2.5">
@@ -396,7 +398,7 @@ function SectionHead({
       <h2 className="text-[13px] font-semibold tracking-tight text-foreground">{title}</h2>
       {count ? (
         <span className="tabular text-[11.5px] text-subtle">
-          {count > 999 ? "999+" : count} unread
+          {tn(count, "{count} unread", "{count} unread", { count: count > 999 ? "999+" : count.toLocaleString(locale()) })}
         </span>
       ) : null}
       <div className="flex-1" />
@@ -640,7 +642,7 @@ function Meta({ item, onStar }: { item: HomeItem; onStar: (i: HomeItem) => void 
           e.stopPropagation()
           onStar(item)
         }}
-        title={item.starred ? "Unstar" : "Star"}
+        title={item.starred ? t("Unstar") : t("Star")}
         className={cn(
           "shrink-0 transition-opacity duration-150 hover:opacity-100",
           item.starred ? "opacity-100" : "opacity-0 group-hover:opacity-70",
@@ -660,7 +662,7 @@ function Sparkline({ buckets }: { buckets: { day: number; count: number }[] }) {
   return (
     <div
       className="flex h-9 items-end gap-[3px]"
-      title={`Articles per day, last ${buckets.length} days`}
+      title={t("Articles per day, last {count} days", { count: buckets.length })}
     >
       {buckets.map((b, i) => (
         <div
@@ -670,10 +672,10 @@ function Sparkline({ buckets }: { buckets: { day: number; count: number }[] }) {
             i === buckets.length - 1 ? "bg-system" : "bg-elevated",
           )}
           style={{ height: `${Math.max(3, (b.count / max) * 36)}px` }}
-          title={`${new Date(b.day * 1000).toLocaleDateString(undefined, {
+          title={`${new Date(b.day * 1000).toLocaleDateString(locale(), {
             day: "numeric",
             month: "short",
-          })}: ${b.count}`}
+          })}: ${b.count.toLocaleString(locale())}`}
         />
       ))}
     </div>

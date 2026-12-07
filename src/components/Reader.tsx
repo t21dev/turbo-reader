@@ -15,6 +15,7 @@ import { videoId } from "@/lib/youtube"
 import { VideoBlock } from "@/components/VideoBlock"
 import { cn, hostOf } from "@/lib/utils"
 import { Menu, MenuChoices, MenuGroup, MenuItem, MenuSeparator } from "@/components/Menu"
+import { locale, m, t } from "@/lib/i18n"
 
 type Props = {
   item: ItemFull | null
@@ -145,14 +146,14 @@ export function Reader({
   if (!item) {
     return (
       <section className="grid h-full flex-1 place-items-center bg-background">
-        <p className="animate-rise text-[13px] text-subtle">Select an article</p>
+        <p className="animate-rise text-[13px] text-subtle">{t("Select an article")}</p>
       </section>
     )
   }
 
   const video = videoId(item.link)
 
-  const published = new Date(item.published * 1000).toLocaleString(undefined, {
+  const published = new Date(item.published * 1000).toLocaleString(locale(), {
     dateStyle: "medium",
     timeStyle: "short",
   })
@@ -172,7 +173,7 @@ export function Reader({
       document.execCommand("copy")
       el.remove()
     }
-    setNote("Link copied")
+    setNote(t("Link copied"))
   }
 
   /** The system share sheet: Windows' Share, or the Mac's. Linux webviews have
@@ -185,7 +186,7 @@ export function Reader({
     } catch (err) {
       // Closing the sheet without picking anything is not a failure.
       if (err instanceof DOMException && err.name === "AbortError") return
-      setNote(`Could not share: ${err instanceof Error ? err.message : String(err)}`, true)
+      setNote(t("Could not share: {error}", { error: err instanceof Error ? err.message : String(err) }), true)
     }
   }
 
@@ -198,7 +199,7 @@ export function Reader({
     try {
       const html = await api.loadFullContent(id)
       onContentLoaded(id, html)
-      if (!auto && shown.current === id) setNote("Full article loaded")
+      if (!auto && shown.current === id) setNote(t("Full article loaded"))
     } catch (err) {
       if (shown.current === id) setNote(String(err), true)
     } finally {
@@ -220,7 +221,7 @@ export function Reader({
       })
       if (!path) return
       await api.writeTextFile(path, markdown)
-      setNote("Saved as Markdown")
+      setNote(t("Saved as Markdown"))
     } catch (err) {
       setNote(String(err), true)
     }
@@ -252,7 +253,7 @@ export function Reader({
           <button
             type="button"
             onClick={onBack}
-            title="Back to articles (Esc)"
+            title={t("Back to articles (Esc)")}
             className="row grid h-7 w-7 shrink-0 place-items-center text-muted-foreground hover:bg-secondary hover:text-foreground"
           >
             <ArrowLeft size={15} />
@@ -265,14 +266,14 @@ export function Reader({
         <div className="flex-1" />
 
         <ToolButton
-          label={titled(item.read ? "Mark as unread" : "Mark as read", "read")}
+          label={titled(item.read ? m("Mark as unread") : m("Mark as read"), "read")}
           onClick={() => onToggleRead(item)}
         >
           {item.read ? <Circle size={14} /> : <CircleDot size={14} className="text-system" />}
         </ToolButton>
 
         <ToolButton
-          label={titled(item.starred ? "Unstar" : "Star", "star")}
+          label={titled(item.starred ? m("Unstar") : m("Star"), "star")}
           onClick={() => onStar(item)}
         >
           <Star size={14} className={item.starred ? "fill-starred text-starred" : undefined} />
@@ -280,7 +281,7 @@ export function Reader({
 
         {onToggleReading && (
           <ToolButton
-            label={titled(reading ? "Leave reading mode" : "Reading mode", "readingMode")}
+            label={titled(reading ? m("Leave reading mode") : m("Reading mode"), "readingMode")}
             onClick={onToggleReading}
           >
             {reading ? <Minimize2 size={14} className="text-system" /> : <BookOpen size={14} />}
@@ -306,13 +307,13 @@ export function Reader({
         )}
 
         <Menu
-          label="Article actions"
+          label={t("Article actions")}
           width={232}
           trigger={({ open, toggle }) => (
             <button
               type="button"
               onClick={toggle}
-              title="More"
+              title={t("More")}
               className={cn(
                 "row grid h-7 w-7 place-items-center hover:bg-secondary hover:text-foreground",
                 open ? "bg-secondary text-foreground" : "text-muted-foreground",
@@ -333,7 +334,7 @@ export function Reader({
                 }}
                 hint={hintFor("open").toUpperCase()}
               >
-                Open externally
+                {t("Open externally")}
               </MenuItem>
               <MenuItem
                 icon={<Link2 size={13} />}
@@ -343,7 +344,7 @@ export function Reader({
                   void copyLink()
                 }}
               >
-                Copy link
+                {t("Copy link")}
               </MenuItem>
               {canShare && (
                 <MenuItem
@@ -354,7 +355,7 @@ export function Reader({
                     void share()
                   }}
                 >
-                  Share…
+                  {t("Share…")}
                 </MenuItem>
               )}
               <MenuItem
@@ -364,7 +365,7 @@ export function Reader({
                   void saveMarkdown()
                 }}
               >
-                Save as Markdown
+                {t("Save as Markdown")}
               </MenuItem>
               <MenuItem
                 icon={<Printer size={13} />}
@@ -373,7 +374,7 @@ export function Reader({
                   savePdf()
                 }}
               >
-                Save as PDF
+                {t("Save as PDF")}
               </MenuItem>
               <MenuItem
                 icon={<EyeOff size={13} />}
@@ -382,17 +383,17 @@ export function Reader({
                   onHide(item)
                 }}
               >
-                Hide article
+                {t("Hide article")}
               </MenuItem>
 
               <MenuSeparator />
 
               <p className="px-2 pb-1 pt-1.5 text-[11px] font-medium uppercase tracking-wider text-subtle">
-                Typography applies to
+                {t("Typography applies to")}
               </p>
               <div
                 role="radiogroup"
-                aria-label="Typography applies to"
+                aria-label={t("Typography applies to")}
                 className="mx-1 mb-1 grid grid-cols-2 gap-0.5 rounded-lg border border-border bg-background p-[2px]"
               >
                 {([false, true] as const).map((feed) => (
@@ -402,7 +403,7 @@ export function Reader({
                     role="radio"
                     aria-checked={feedScope === feed}
                     onClick={() => setFeedScope(feed)}
-                    title={feed ? `Only articles from ${item.sourceName}` : "Every feed without settings of its own"}
+                    title={feed ? t("Only articles from {feed}", { feed: item.sourceName }) : t("Every feed without settings of its own")}
                     className={cn(
                       "flex h-7 items-center justify-center rounded-md px-2 text-[11.5px] font-medium",
                       "transition-[background-color,color] duration-150 ease-out",
@@ -410,19 +411,19 @@ export function Reader({
                       feedScope === feed ? "bg-elevated text-foreground" : "text-subtle hover:text-muted-foreground",
                     )}
                   >
-                    {feed ? "This feed" : "All feeds"}
+                    {feed ? t("This feed") : t("All feeds")}
                   </button>
                 ))}
               </div>
 
-              <MenuGroup icon={<Type size={13} />} label="Font">
+              <MenuGroup icon={<Type size={13} />} label={t("Font")}>
                 <MenuChoices
                   value={shownReading.font}
                   onChange={(v) => setReading("font", v)}
                   options={[
                     ...READER_FONTS.map((f) => ({
                       value: f.key,
-                      label: f.label,
+                      label: t(f.label),
                       style: { fontFamily: f.stack },
                     })),
                     ...(shownReading.systemFont
@@ -438,7 +439,7 @@ export function Reader({
                 />
               </MenuGroup>
 
-              <MenuGroup icon={<Monitor size={13} />} label="Installed fonts">
+              <MenuGroup icon={<Monitor size={13} />} label={t("Installed fonts")}>
                 <SystemFontList
                   compact
                   value={shownReading.font === "system" ? shownReading.systemFont : ""}
@@ -449,7 +450,7 @@ export function Reader({
                 />
               </MenuGroup>
 
-              <MenuGroup icon={<span className="text-[11px] font-semibold">Aa</span>} label="Font size">
+              <MenuGroup icon={<span className="text-[11px] font-semibold">Aa</span>} label={t("Font size")}>
                 <MenuChoices
                   columns={5}
                   value={shownReading.fontSize}
@@ -462,27 +463,27 @@ export function Reader({
                 />
               </MenuGroup>
 
-              <MenuGroup icon={<span className="text-[11px]">↔</span>} label="Line width">
+              <MenuGroup icon={<span className="text-[11px]">↔</span>} label={t("Line width")}>
                 <MenuChoices
                   columns={3}
                   value={shownReading.lineWidth}
                   onChange={(v) => setReading("lineWidth", v as LineWidth)}
                   options={[
-                    { value: "narrow", label: "Narrow" },
-                    { value: "normal", label: "Normal" },
-                    { value: "wide", label: "Wide" },
+                    { value: "narrow", label: t("Narrow") },
+                    { value: "normal", label: t("Normal") },
+                    { value: "wide", label: t("Wide") },
                   ]}
                 />
               </MenuGroup>
 
-              <MenuGroup icon={<span className="text-[11px]">¶</span>} label="Text direction">
+              <MenuGroup icon={<span className="text-[11px]">¶</span>} label={t("Text direction")}>
                 <MenuChoices
                   columns={2}
                   value={shownReading.direction}
                   onChange={(v) => setReading("direction", v)}
                   options={[
-                    { value: "ltr", label: "Left to right" },
-                    { value: "rtl", label: "Right to left" },
+                    { value: "ltr", label: t("Left to right") },
+                    { value: "rtl", label: t("Right to left") },
                   ]}
                 />
               </MenuGroup>
@@ -495,7 +496,7 @@ export function Reader({
                     setFeedScope(false)
                   }}
                 >
-                  Use the global settings here
+                  {t("Use the global settings here")}
                 </MenuItem>
               )}
 
@@ -506,7 +507,7 @@ export function Reader({
                 disabled={!item.link}
                 onClick={() => void showQr()}
               >
-                {qr ? "Hide QR code" : "QR code"}
+                {qr ? t("Hide QR code") : t("QR code")}
               </MenuItem>
               {qr && (
                 <div
@@ -518,7 +519,7 @@ export function Reader({
           )}
         </Menu>
         {onClose && (
-          <ToolButton label="Close (Esc)" onClick={onClose}>
+          <ToolButton label={t("Close (Esc)")} onClick={onClose}>
             <X size={15} />
           </ToolButton>
         )}

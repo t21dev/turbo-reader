@@ -15,6 +15,7 @@ import type { Group, Source } from "@/lib/api"
 import { ContextMenu, type MenuPoint } from "@/components/ContextMenu"
 import { MenuGroup, MenuItem, MenuSeparator } from "@/components/Menu"
 import { cn } from "@/lib/utils"
+import { t } from "@/lib/i18n"
 
 /** How many articles a feed keeps. 0 is everything. Issue #334. */
 export const KEEP_LIMITS = [0, 50, 100, 250, 1000] as const
@@ -60,7 +61,7 @@ export function SidebarContextMenu({
         if (target.kind === "rail") {
           return (
             <MenuItem icon={<FolderPlus size={13} />} onClick={run(actions.newGroup)}>
-              New folder
+              {t("New folder")}
             </MenuItem>
           )
         }
@@ -70,10 +71,10 @@ export function SidebarContextMenu({
           return (
             <>
               <MenuItem icon={<Pencil size={13} />} onClick={run(() => actions.renameGroup(g))}>
-                Rename folder
+                {t("Rename folder")}
               </MenuItem>
               <MenuItem icon={<FolderPlus size={13} />} onClick={run(actions.newGroup)}>
-                New folder
+                {t("New folder")}
               </MenuItem>
               <MenuSeparator />
               <MenuItem
@@ -81,7 +82,7 @@ export function SidebarContextMenu({
                 danger
                 onClick={run(() => actions.deleteGroup(g))}
               >
-                Delete folder
+                {t("Delete folder")}
               </MenuItem>
             </>
           )
@@ -93,24 +94,24 @@ export function SidebarContextMenu({
             {s.lastError && (
               <>
                 <MenuItem icon={<RefreshCw size={13} />} onClick={run(() => actions.retrySource(s))}>
-                  Retry feed
+                  {t("Retry feed")}
                 </MenuItem>
                 <MenuSeparator />
               </>
             )}
             <MenuItem icon={<Pencil size={13} />} onClick={run(() => actions.renameSource(s))}>
-              Rename
+              {t("Rename")}
             </MenuItem>
             <MenuItem
               icon={s.pinned ? <PinOff size={13} /> : <Pin size={13} />}
               onClick={run(() => actions.togglePin(s))}
             >
-              {s.pinned ? "Unpin from home" : "Pin to home"}
+              {s.pinned ? t("Unpin from home") : t("Pin to home")}
             </MenuItem>
 
-            <MenuGroup icon={<FolderPlus size={13} />} label="Move to">
+            <MenuGroup icon={<FolderPlus size={13} />} label={t("Move to")}>
               <Choice
-                label="No folder"
+                label={t("No folder")}
                 active={s.groupId === null}
                 onClick={run(() => actions.moveSource(s, null))}
               />
@@ -124,11 +125,11 @@ export function SidebarContextMenu({
               ))}
             </MenuGroup>
 
-            <MenuGroup icon={<span className="text-[11px]">#</span>} label="Keep">
+            <MenuGroup icon={<span className="text-[11px]">#</span>} label={t("Keep")}>
               {KEEP_LIMITS.map((n) => (
                 <Choice
                   key={n}
-                  label={n === 0 ? "Everything" : `Last ${n}`}
+                  label={n === 0 ? t("Everything") : t("Last {count}", { count: n })}
                   active={s.keepLimit === n}
                   onClick={run(() => actions.setKeepLimit(s, n))}
                 />
@@ -140,7 +141,7 @@ export function SidebarContextMenu({
               onClick={run(() => actions.toggleFullContent(s))}
               checked={s.fullContent}
             >
-              Always load full articles
+              {t("Always load full articles")}
             </MenuItem>
 
             <MenuSeparator />
@@ -150,14 +151,14 @@ export function SidebarContextMenu({
                 icon={<ExternalLink size={13} />}
                 onClick={run(() => void openUrl(s.siteUrl as string))}
               >
-                Open website
+                {t("Open website")}
               </MenuItem>
             )}
             <MenuItem
               icon={<Link2 size={13} />}
               onClick={run(() => void copy(s.url))}
             >
-              Copy feed URL
+              {t("Copy feed URL")}
             </MenuItem>
 
             <MenuSeparator />
@@ -167,7 +168,7 @@ export function SidebarContextMenu({
               danger
               onClick={run(() => actions.deleteSource(s))}
             >
-              Delete feed
+              {t("Delete feed")}
             </MenuItem>
           </>
         )

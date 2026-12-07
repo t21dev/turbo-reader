@@ -7,6 +7,7 @@ import { api } from "@/lib/api"
 import { imageFileName } from "@/lib/contextMenu"
 import { useDismissible } from "@/lib/presence"
 import { cn } from "@/lib/utils"
+import { t } from "@/lib/i18n"
 
 const MIN = 1
 const MAX = 6
@@ -47,18 +48,18 @@ export function Lightbox({
     try {
       const path = await saveDialog({ defaultPath: imageFileName(src) })
       if (!path) return
-      setStatus({ text: "Downloading", error: false })
+      setStatus({ text: t("Downloading"), error: false })
       await api.downloadImage(src, path)
-      setStatus({ text: "Image saved", error: false })
+      setStatus({ text: t("Image saved"), error: false })
     } catch (err) {
       setStatus({ text: String(err), error: true })
     }
   }
 
   useEffect(() => {
-    if (!status || status.text === "Downloading") return
-    const t = window.setTimeout(() => setStatus(null), 2400)
-    return () => window.clearTimeout(t)
+    if (!status || status.text === t("Downloading")) return
+    const timer = window.setTimeout(() => setStatus(null), 2400)
+    return () => window.clearTimeout(timer)
   }, [status])
 
   useEffect(() => {
@@ -88,7 +89,7 @@ export function Lightbox({
     <div
       role="dialog"
       aria-modal="true"
-      aria-label={alt || "Image"}
+      aria-label={alt || t("Image")}
       data-lightbox
       onClick={dismiss}
       onWheel={(ev) => zoomTo(zoom * (ev.deltaY < 0 ? STEP : 1 / STEP))}
@@ -127,27 +128,27 @@ export function Lightbox({
         // At the bottom, away from the window controls in the corner.
         className="row absolute bottom-5 left-1/2 flex -translate-x-1/2 items-center gap-1 bg-black/60 p-1"
       >
-        <button type="button" onClick={() => zoomTo(zoom / STEP)} disabled={zoom <= MIN} title="Zoom out (-)" aria-label="Zoom out" className={btn}>
+        <button type="button" onClick={() => zoomTo(zoom / STEP)} disabled={zoom <= MIN} title={t("Zoom out (-)")} aria-label={t("Zoom out")} className={btn}>
           <ZoomOut size={15} />
         </button>
         <span className="w-11 text-center text-[12px] tabular-nums text-white/80">{Math.round(zoom * 100)}%</span>
-        <button type="button" onClick={() => zoomTo(zoom * STEP)} disabled={zoom >= MAX} title="Zoom in (+)" aria-label="Zoom in" className={btn}>
+        <button type="button" onClick={() => zoomTo(zoom * STEP)} disabled={zoom >= MAX} title={t("Zoom in (+)")} aria-label={t("Zoom in")} className={btn}>
           <ZoomIn size={15} />
         </button>
-        <button type="button" onClick={() => zoomTo(1)} disabled={zoom === 1} title="Fit to window (0)" aria-label="Fit to window" className={btn}>
+        <button type="button" onClick={() => zoomTo(1)} disabled={zoom === 1} title={t("Fit to window (0)")} aria-label={t("Fit to window")} className={btn}>
           <Maximize size={14} />
         </button>
         {/^https?:/i.test(src) && (
-          <button type="button" onClick={() => void download()} title="Download image" aria-label="Download image" className={btn}>
+          <button type="button" onClick={() => void download()} title={t("Download image")} aria-label={t("Download image")} className={btn}>
             <Download size={15} />
           </button>
         )}
         {link && (
-          <button type="button" onClick={() => void openUrl(link)} title="Open link in browser" aria-label="Open link in browser" className={btn}>
+          <button type="button" onClick={() => void openUrl(link)} title={t("Open link in browser")} aria-label={t("Open link in browser")} className={btn}>
             <ExternalLink size={14} />
           </button>
         )}
-        <button type="button" onClick={dismiss} title="Close (Esc)" aria-label="Close image" className={cn(btn, "ml-1")}>
+        <button type="button" onClick={dismiss} title={t("Close (Esc)")} aria-label={t("Close image")} className={cn(btn, "ml-1")}>
           <X size={15} />
         </button>
       </div>

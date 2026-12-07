@@ -2,6 +2,7 @@ import { useEffect, useState } from "react"
 import { save as saveDialog } from "@tauri-apps/plugin-dialog"
 import { api, type SkillTarget } from "@/lib/api"
 import { cn } from "@/lib/utils"
+import { t } from "@/lib/i18n"
 
 /** Told when a copy is installed, updated or removed, so the bell can recount. */
 export const SKILLS_CHANGED = "turbo-skills-changed"
@@ -45,7 +46,7 @@ export function SkillSettings() {
       })
       if (!path) return
       await api.writeTextFile(path, await api.skillContent())
-      setNote({ text: "Skill saved", error: false })
+      setNote({ text: t("Skill saved"), error: false })
     } catch (err) {
       setNote({ text: String(err), error: true })
     }
@@ -54,7 +55,7 @@ export function SkillSettings() {
   return (
     <div data-skill-settings>
       <div className="flex items-center gap-2">
-        <p className="text-[12.5px] font-medium text-foreground">Skill</p>
+        <p className="text-[12.5px] font-medium text-foreground">{t("Skill")}</p>
         {version && (
           <span className="rounded-md bg-elevated px-1.5 py-0.5 font-mono text-[10.5px] text-subtle" data-skill-version>
             v{version}
@@ -62,55 +63,62 @@ export function SkillSettings() {
         )}
       </div>
       <p className="mt-0.5 text-[11.5px] leading-relaxed text-subtle">
-        A SKILL.md that teaches an agent when to reach for your feeds and how to use the tools well. It
-        checks itself against this app through the server, so an old copy updates itself.
+        {t(
+          "A SKILL.md that teaches an agent when to reach for your feeds and how to use the tools well. It checks itself against this app through the server, so an old copy updates itself.",
+        )}
       </p>
 
       <ul className="mt-2.5 space-y-1.5">
-        {targets.map((t) => {
-          const state = !t.installed
-            ? t.detected
-              ? "Not installed"
-              : "Not found on this computer"
-            : t.outdated
-              ? `Update available: ${t.installed === "0" ? "an old copy" : `v${t.installed}`} → v${t.current}`
-              : `Installed · v${t.installed}`
+        {targets.map((tg) => {
+          const state = !tg.installed
+            ? tg.detected
+              ? t("Not installed")
+              : t("Not found on this computer")
+            : tg.outdated
+              ? tg.installed === "0"
+                ? t("Update available: an old copy → v{current}", { current: tg.current })
+                : t("Update available: v{installed} → v{current}", { installed: tg.installed, current: tg.current })
+              : t("Installed · v{version}", { version: tg.installed })
           return (
             <li
-              key={t.id}
+              key={tg.id}
               className="flex items-center gap-3 rounded-lg border border-border px-3 py-2"
-              data-skill-target={t.id}
+              data-skill-target={tg.id}
             >
               <div className="min-w-0 flex-1">
-                <p className="text-[12px] text-foreground">{t.label}</p>
+                <p className="text-[12px] text-foreground">{tg.label}</p>
                 <p
-                  className={cn("truncate text-[11px]", t.outdated ? "text-system" : "text-subtle")}
-                  title={t.path}
+                  className={cn("truncate text-[11px]", tg.outdated ? "text-system" : "text-subtle")}
+                  title={tg.path}
                   data-skill-state
                 >
                   {state}
                 </p>
               </div>
-              {(!t.installed || t.outdated) && (
+              {(!tg.installed || tg.outdated) && (
                 <button
                   type="button"
                   disabled={busy !== null}
                   onClick={() =>
-                    void act(t.id, () => api.skillInstall(t.id), t.installed ? `Updated for ${t.label}` : `Installed for ${t.label}`)
+                    void act(
+                      tg.id,
+                      () => api.skillInstall(tg.id),
+                      tg.installed ? t("Updated for {agent}", { agent: tg.label }) : t("Installed for {agent}", { agent: tg.label }),
+                    )
                   }
                   className="row h-7 shrink-0 bg-elevated px-2.5 text-[11.5px] font-medium text-foreground hover:bg-secondary disabled:opacity-50"
                 >
-                  {t.installed ? "Update" : "Install"}
+                  {tg.installed ? t("Update") : t("Install")}
                 </button>
               )}
-              {t.installed && (
+              {tg.installed && (
                 <button
                   type="button"
                   disabled={busy !== null}
-                  onClick={() => void act(t.id, () => api.skillRemove(t.id), `Removed from ${t.label}`)}
+                  onClick={() => void act(tg.id, () => api.skillRemove(tg.id), t("Removed from {agent}", { agent: tg.label }))}
                   className="row h-7 shrink-0 px-2 text-[11.5px] text-subtle hover:bg-secondary hover:text-destructive disabled:opacity-50"
                 >
-                  Remove
+                  {t("Remove")}
                 </button>
               )}
             </li>
@@ -123,7 +131,7 @@ export function SkillSettings() {
         onClick={() => void saveCopy()}
         className="mt-2 text-[11.5px] text-subtle underline-offset-2 hover:text-foreground hover:underline"
       >
-        {targets.length ? "Save SKILL.md for another agent…" : "Save SKILL.md…"}
+        {targets.length ? t("Save SKILL.md for another agent…") : t("Save SKILL.md…")}
       </button>
 
       {note && (

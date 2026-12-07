@@ -1,3 +1,5 @@
+import { t, tn } from "@/lib/i18n"
+
 /** Preferences that are not about appearance and not about the home page. */
 export type AppPrefs = {
   /** Minutes between automatic refreshes. 0 switches polling off. */
@@ -60,11 +62,10 @@ export function writePrefs(prefs: AppPrefs) {
 
 /** "4 minutes ago", for the line under the refresh setting. */
 export function sinceLabel(at: number | null): string {
-  if (!at) return "not yet this session"
+  if (!at) return t("not yet this session")
   const mins = Math.floor((Date.now() - at) / 60_000)
-  if (mins < 1) return "just now"
-  if (mins === 1) return "1 minute ago"
-  if (mins < 60) return `${mins} minutes ago`
+  if (mins < 1) return t("just now")
+  if (mins < 60) return tn(mins, "{count} minute ago", "{count} minutes ago")
   const hours = Math.floor(mins / 60)
-  return hours === 1 ? "an hour ago" : `${hours} hours ago`
+  return hours === 1 ? t("an hour ago") : tn(hours, "{count} hour ago", "{count} hours ago")
 }

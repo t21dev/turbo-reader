@@ -1,6 +1,7 @@
 import { useEffect } from "react"
 import { X } from "lucide-react"
 import { ACTIONS, FIXED, comboOf, keyHint, useBindings, type ActionId } from "@/lib/keymap"
+import { t } from "@/lib/i18n"
 import { useDismissible } from "@/lib/presence"
 import { cn } from "@/lib/utils"
 
@@ -12,10 +13,10 @@ function groups(bindings: Record<ActionId, string[]>) {
     title,
     keys: [
       ...ACTIONS.filter((a) => a.group === title && bindings[a.id].length > 0).map(
-        (a) => [bindings[a.id].map(keyHint).join("  "), a.label] as [string, string],
+        (a) => [bindings[a.id].map(keyHint).join("  "), t(a.label)] as [string, string],
       ),
       ...FIXED.filter((f) => f.group === title).map(
-        (f) => [f.keys.split(" ").map(keyHint).join("  "), f.label] as [string, string],
+        (f) => [f.keys.split(" ").map(keyHint).join("  "), t(f.label)] as [string, string],
       ),
     ],
   }))
@@ -53,12 +54,12 @@ export function Shortcuts({ onClose, onCustomize }: { onClose: () => void; onCus
       >
         <div className="flex items-center justify-between border-b border-border px-5 py-3.5">
           <h2 id="shortcuts-title" className="text-[14px] font-semibold tracking-tight">
-            Keyboard shortcuts
+            {t("Keyboard shortcuts")}
           </h2>
           <button
             type="button"
             onClick={dismiss}
-            title="Close (Esc)"
+            title={t("Close (Esc)")}
             className="row grid h-7 w-7 place-items-center text-muted-foreground hover:bg-secondary hover:text-foreground"
           >
             <X size={14} />
@@ -69,7 +70,7 @@ export function Shortcuts({ onClose, onCustomize }: { onClose: () => void; onCus
           {groups(bindings).map((g) => (
             <section key={g.title}>
               <h3 className="mb-2 text-[11px] font-medium uppercase tracking-wider text-subtle">
-                {g.title}
+                {t(g.title)}
               </h3>
               <dl className="grid grid-cols-[auto_1fr] items-center gap-x-3 gap-y-1.5">
                 {g.keys.map(([key, what]) => (
@@ -88,13 +89,13 @@ export function Shortcuts({ onClose, onCustomize }: { onClose: () => void; onCus
         </div>
         {onCustomize && (
           <div className="flex items-center justify-between border-t border-border px-5 py-3">
-            <p className="text-[11.5px] text-subtle">Every key here can be changed.</p>
+            <p className="text-[11.5px] text-subtle">{t("Every key here can be changed.")}</p>
             <button
               type="button"
               onClick={onCustomize}
               className="row h-8 px-3 text-[12px] text-muted-foreground hover:bg-secondary hover:text-foreground"
             >
-              Change shortcuts
+              {t("Change shortcuts")}
             </button>
           </div>
         )}

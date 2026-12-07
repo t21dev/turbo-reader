@@ -6,9 +6,11 @@ import { api } from "./lib/api"
 import { ThemeProvider } from "./lib/theme"
 import { installContextMenu } from "./lib/contextMenu"
 import { useLanguage } from "./lib/i18n"
+import { syncNativeStrings } from "./lib/nativeStrings"
 import "./index.css"
 
 installContextMenu()
+syncNativeStrings()
 
 // Asked now, while React renders and the fonts load, rather than after.
 const startHidden = api.startHidden().catch(() => false)

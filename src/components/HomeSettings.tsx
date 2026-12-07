@@ -10,6 +10,7 @@ import {
   type HomePrefs,
 } from "@/lib/home"
 import { cn } from "@/lib/utils"
+import { t, tn, tx } from "@/lib/i18n"
 import { fuzzyFilter } from "@/lib/fuzzy"
 import { ListFilter } from "@/components/ListFilter"
 import { SortableList } from "@/components/Sortable"
@@ -45,64 +46,64 @@ export function HomeSettings({
   const homeGroups = ordered(groups, (g) => String(g.id), home.groupOrder)
   return (
     <>
-      <Field label="Show the home page">
+      <Field label={t("Show the home page")}>
         <Segmented
           value={home.enabled ? "on" : "off"}
           onChange={(v) => setHome({ enabled: v === "on" })}
           options={[
-            { value: "on", label: "On" },
-            { value: "off", label: "Off" },
+            { value: "on", label: t("On") },
+            { value: "off", label: t("Off") },
           ]}
         />
       </Field>
 
       {home.enabled && (
         <>
-          <Field label="Opening window">
+          <Field label={t("Opening window")}>
             <Segmented
               value={home.window}
               onChange={(v) => setHome({ window: v })}
-              options={WINDOWS.map((w) => ({ value: w.value, label: w.label }))}
+              options={WINDOWS.map((w) => ({ value: w.value, label: t(w.label) }))}
             />
           </Field>
 
-          <Field label="Open articles">
+          <Field label={t("Open articles")}>
             <Segmented
               value={home.openIn}
               onChange={(v) => setHome({ openIn: v as HomePrefs["openIn"] })}
               options={[
-                { value: "modal", label: "Over home", title: "In a panel over home, closed with Esc" },
-                { value: "page", label: "Leave home", title: "In the article view, as before" },
+                { value: "modal", label: t("Over home"), title: t("In a panel over home, closed with Esc") },
+                { value: "page", label: t("Leave home"), title: t("In the article view, as before") },
               ]}
             />
           </Field>
 
-          <Field label="Under the date">
+          <Field label={t("Under the date")}>
             <Segmented
               value={home.masthead}
               onChange={(v) => setHome({ masthead: v as HomePrefs["masthead"] })}
               options={[
-                { value: "off", label: "Nothing" },
-                { value: "quote", label: "A quote" },
-                { value: "headline", label: "Top story" },
+                { value: "off", label: t("Nothing") },
+                { value: "quote", label: t("A quote") },
+                { value: "headline", label: t("Top story") },
               ]}
             />
             {home.masthead === "quote" && <QuotesHint />}
           </Field>
 
-          <Field label="Clock">
+          <Field label={t("Clock")}>
             <Segmented
               value={!home.clock ? "off" : home.seconds ? "seconds" : "minutes"}
               onChange={(v) => setHome({ clock: v !== "off", seconds: v === "seconds" })}
               options={[
-                { value: "off", label: "Off" },
-                { value: "minutes", label: "Minutes" },
-                { value: "seconds", label: "Seconds" },
+                { value: "off", label: t("Off") },
+                { value: "minutes", label: t("Minutes") },
+                { value: "seconds", label: t("Seconds") },
               ]}
             />
           </Field>
 
-          <Field label="Articles per category">
+          <Field label={t("Articles per category")}>
             <Segmented
               value={home.perBand}
               onChange={(v) => setHome({ perBand: v })}
@@ -110,30 +111,30 @@ export function HomeSettings({
             />
           </Field>
 
-          <Field label="Card size">
+          <Field label={t("Card size")}>
             <Segmented
               value={home.cardSize}
               onChange={(v) => setHome({ cardSize: v as CardSize })}
               options={[
-                { value: "small", label: "Small" },
-                { value: "medium", label: "Medium" },
-                { value: "large", label: "Large" },
+                { value: "small", label: t("Small") },
+                { value: "medium", label: t("Medium") },
+                { value: "large", label: t("Large") },
               ]}
             />
           </Field>
 
-          <Field label="Sections">
+          <Field label={t("Sections")}>
             <SortableList
               data={{ "data-home-sections": true }}
               keys={home.order}
               onReorder={(next) => setHome({ order: next as HomePrefs["order"] })}
-              label={(key) => SECTIONS.find((x) => x.key === key)!.label}
+              label={(key) => t(SECTIONS.find((x) => x.key === key)!.label)}
               row={(key, handle) => {
                 const section = key as HomePrefs["order"][number]
                 const on = home.bands[section]
                 return (
                   <OrderRow
-                    label={SECTIONS.find((x) => x.key === section)!.label}
+                    label={t(SECTIONS.find((x) => x.key === section)!.label)}
                     shown={on}
                     handle={handle}
                     onToggle={() => setHome({ bands: { ...home.bands, [section]: !on } })}
@@ -143,17 +144,17 @@ export function HomeSettings({
             />
           </Field>
 
-          <Field label="Pinned feeds">
+          <Field label={t("Pinned feeds")}>
             <PinPicker sources={sources} onChanged={onChanged} />
           </Field>
 
           {groups.length > 0 && (
-            <Field label="Categories">
+            <Field label={t("Categories")}>
               <SortableList
                 data={{ "data-home-categories": true }}
                 keys={homeGroups.map((g) => String(g.id))}
                 onReorder={(next) => setHome({ groupOrder: next })}
-                label={(id) => homeGroups.find((g) => String(g.id) === id)?.name ?? "category"}
+                label={(id) => homeGroups.find((g) => String(g.id) === id)?.name ?? t("category")}
                 row={(id, handle) => {
                   const g = homeGroups.find((x) => String(x.id) === id)!
                   return (
@@ -176,7 +177,7 @@ export function HomeSettings({
             </Field>
           )}
 
-          <Field label="Interests">
+          <Field label={t("Interests")}>
             <KeywordList
               value={home.interests}
               placeholder={"kubernetes\nrust\n/\\bLLM\\b/"}
@@ -187,7 +188,7 @@ export function HomeSettings({
             />
           </Field>
 
-          <Field label="Muted">
+          <Field label={t("Muted")}>
             <KeywordList
               value={home.mutes}
               placeholder={"crypto\ncelebrity"}
@@ -243,13 +244,16 @@ function KeywordList({
       />
       <p className="mt-1 text-[11px] leading-relaxed text-subtle">
         {lines.length === 0
-          ? "One per line. Wrap a line in slashes for a regular expression."
-          : `${lines.length} rule${lines.length === 1 ? "" : "s"}.`}
+          ? t("One per line. Wrap a line in slashes for a regular expression.")
+          : tn(lines.length, "{count} rule.", "{count} rules.")}
         {broken.length > 0 && (
           <span className="text-destructive">
             {" "}
-            {broken.length} will not compile, so {broken.length === 1 ? "it is" : "they are"}{" "}
-            ignored.
+            {tn(
+              broken.length,
+              "{count} will not compile, so it is ignored.",
+              "{count} will not compile, so they are ignored.",
+            )}
           </span>
         )}
       </p>
@@ -267,9 +271,10 @@ function QuotesHint() {
   }, [])
   return (
     <p className="mt-1.5 text-[11px] leading-relaxed text-subtle">
-      One line a day, picked by the date so it does not reshuffle while you read. Put your own in{" "}
-      <span className="break-all font-mono text-muted-foreground">{path ?? "quotes.json"}</span>, a
-      JSON array of objects with a text and an optional author.
+      {tx(
+        "One line a day, picked by the date so it does not reshuffle while you read. Put your own in {path}, a JSON array of objects with a text and an optional author.",
+        { path: <span className="break-all font-mono text-muted-foreground">{path ?? "quotes.json"}</span> },
+      )}
     </p>
   )
 }
@@ -305,7 +310,7 @@ function PinPicker({ sources, onChanged }: { sources: Source[]; onChanged: () =>
         onClick={() => setOpen((v) => !v)}
         className="row flex h-9 w-full items-center justify-between border border-border px-3 text-[12px] text-muted-foreground hover:bg-secondary hover:text-foreground"
       >
-        <span>{pinned.size === 0 ? "None pinned" : `${pinned.size} pinned`}</span>
+        <span>{pinned.size === 0 ? t("None pinned") : t("{count} pinned", { count: pinned.size })}</span>
         <ChevronDown
           size={13}
           className={cn("transition-transform duration-200 ease-out", open && "rotate-180")}
@@ -315,7 +320,7 @@ function PinPicker({ sources, onChanged }: { sources: Source[]; onChanged: () =>
         <div className="overflow-hidden">
           {searchable && (
             <div className="pt-1.5">
-              <ListFilter value={query} onChange={setQuery} placeholder="Find a feed" label="Find a feed to pin" />
+              <ListFilter value={query} onChange={setQuery} placeholder={t("Find a feed")} label={t("Find a feed to pin")} />
             </div>
           )}
           <div className="max-h-56 space-y-0.5 overflow-y-auto pt-1.5" data-pin-list>
@@ -339,10 +344,10 @@ function PinPicker({ sources, onChanged }: { sources: Source[]; onChanged: () =>
               </button>
             ))}
             {sources.length === 0 && (
-              <p className="px-2 py-3 text-[11.5px] text-subtle">No feeds to pin yet.</p>
+              <p className="px-2 py-3 text-[11.5px] text-subtle">{t("No feeds to pin yet.")}</p>
             )}
             {sources.length > 0 && shown.length === 0 && (
-              <p className="px-2 py-3 text-[11.5px] text-subtle">No feed matches.</p>
+              <p className="px-2 py-3 text-[11.5px] text-subtle">{t("No feed matches.")}</p>
             )}
           </div>
         </div>
@@ -368,9 +373,9 @@ function OrderRow({
       <button
         type="button"
         onClick={onToggle}
-        aria-label={`${shown ? "Hide" : "Show"} ${label}`}
+        aria-label={shown ? t("Hide {name}", { name: label }) : t("Show {name}", { name: label })}
         aria-pressed={shown}
-        title={shown ? "Shown on home" : "Hidden from home"}
+        title={shown ? t("Shown on home") : t("Hidden from home")}
         className={cn(
           "row grid h-8 w-8 shrink-0 place-items-center border border-border",
           shown ? "text-system" : "text-subtle",
@@ -411,9 +416,9 @@ function GroupRow({
       <button
         type="button"
         onClick={onToggleHidden}
-        aria-label={`${hidden ? "Show" : "Hide"} ${group.name}`}
+        aria-label={hidden ? t("Show {name}", { name: group.name }) : t("Hide {name}", { name: group.name })}
         aria-pressed={!hidden}
-        title={hidden ? "Hidden from home" : "Shown on home"}
+        title={hidden ? t("Hidden from home") : t("Shown on home")}
         className={cn(
           "row grid h-8 w-8 shrink-0 place-items-center border border-border",
           hidden ? "text-subtle" : "text-system",
@@ -425,19 +430,19 @@ function GroupRow({
         {group.name}
       </span>
       <select
-        aria-label={`Layout for ${group.name}`}
+        aria-label={t("Layout for {name}", { name: group.name })}
         value={layout}
         onChange={(e) => {
           setLayout(e.target.value)
           onLayout((e.target.value || null) as BandLayout | null)
         }}
-        title="How this category is laid out. Auto decides from whether its feeds carry images."
+        title={t("How this category is laid out. Auto decides from whether its feeds carry images.")}
         className="h-8 shrink-0 rounded-md border border-border bg-background px-2 text-[11.5px] text-muted-foreground outline-hidden focus:border-system"
       >
-        <option value="">Auto</option>
+        <option value="">{t("Auto")}</option>
         {LAYOUTS.map((l) => (
-          <option key={l.value} value={l.value} title={l.hint}>
-            {l.label}
+          <option key={l.value} value={l.value} title={t(l.hint)}>
+            {t(l.label)}
           </option>
         ))}
       </select>

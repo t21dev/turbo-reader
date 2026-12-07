@@ -3,6 +3,7 @@ import { KeyRound, Trash2 } from "lucide-react"
 import { CopyButton } from "@/components/CopyButton"
 import { api, type McpActivity, type McpKey, type McpLaunch, type McpStatus } from "@/lib/api"
 import { cn, relativeTime } from "@/lib/utils"
+import { t, tx } from "@/lib/i18n"
 import type { PromptSpec } from "@/components/Prompt"
 import { ListFilter } from "@/components/ListFilter"
 import { SkillSettings } from "@/components/SkillSettings"
@@ -11,7 +12,7 @@ import { KeepRunningOffer } from "@/components/KeepRunningOffer"
 /** "5m ago", "just now". */
 function ago(unixSeconds: number): string {
   const r = relativeTime(unixSeconds)
-  return r === "now" ? "just now" : /\d$/.test(r) ? r : `${r} ago`
+  return r === "now" ? t("just now") : /\d$/.test(r) ? r : t("{time} ago", { time: r })
 }
 
 const CLIENTS = ["Claude Code", "Codex", "Claude Desktop", "Cursor"] as const
@@ -81,9 +82,9 @@ export function AgentSettings({ confirm }: { confirm: (spec: PromptSpec) => void
 
   function revoke(k: McpKey) {
     confirm({
-      title: `Revoke "${k.name}"?`,
-      detail: "Anything using this key loses access at once. This cannot be undone; make a new key to reconnect.",
-      confirmLabel: "Revoke",
+      title: t("Revoke \"{name}\"?", { name: k.name }),
+      detail: t("Anything using this key loses access at once. This cannot be undone; make a new key to reconnect."),
+      confirmLabel: t("Revoke"),
       destructive: true,
       onConfirm: async () => {
         await api.mcpRevokeKey(k.id)
@@ -92,22 +93,21 @@ export function AgentSettings({ confirm }: { confirm: (spec: PromptSpec) => void
     })
   }
 
-  if (!status) return <p className="text-[12px] text-subtle">Loading</p>
+  if (!status) return <p className="text-[12px] text-subtle">{t("Loading")}</p>
   const on = status.config.enabled
   const local = `http://127.0.0.1:${status.config.port}/mcp`
   const remote = lanIps.map((ip) => `http://${ip}:${status.config.port}/mcp`)
-  const key = fresh ?? "<your key>"
+  const key = fresh ?? t("<your key>")
 
   return (
     <div className="space-y-5" data-agent-settings>
       <div className="flex items-start justify-between gap-4">
         <div className="min-w-0">
           <p id="mcp-enabled" className="text-[12.5px] font-medium text-foreground">
-            Allow AI agents to connect
+            {t("Allow AI agents to connect")}
           </p>
           <p className="mt-0.5 text-[11.5px] leading-relaxed text-subtle">
-            Lets Claude Code, Codex, Cursor and other agents use your feeds as a news source, over
-            MCP. Agents that start Turbo Reader themselves (see below) work without this.
+            {t("Lets Claude Code, Codex, Cursor and other agents use your feeds as a news source, over MCP. Agents that start Turbo Reader themselves (see below) work without this.")}
           </p>
         </div>
         <Switch on={on} labelledBy="mcp-enabled" onToggle={() => void configure({ enabled: !on })} />
@@ -119,16 +119,14 @@ export function AgentSettings({ confirm }: { confirm: (spec: PromptSpec) => void
         <div className="space-y-3">
           <p className="text-[11.5px] text-muted-foreground">
             {status.listening ? (
-              <>
-                Listening at <Code>{local}</Code>
-              </>
+              tx("Listening at {address}", { address: <Code>{local}</Code> })
             ) : (
-              "Not listening."
+              t("Not listening.")
             )}
           </p>
           <div className="flex items-center gap-2">
             <label htmlFor="mcp-port" className="text-[12px] text-muted-foreground">
-              Port
+              {t("Port")}
             </label>
             <input
               id="mcp-port"
@@ -146,16 +144,16 @@ export function AgentSettings({ confirm }: { confirm: (spec: PromptSpec) => void
           <div className="flex items-start justify-between gap-4">
             <div className="min-w-0">
               <p id="mcp-lan" className="text-[12.5px] font-medium text-foreground">
-                Allow other computers on my network
+                {t("Allow other computers on my network")}
               </p>
               <p className="mt-0.5 text-[11.5px] leading-relaxed text-subtle">
                 {status.config.lan ? (
-                  <>
-                    Reachable at {remote.map((u) => <Code key={u}>{u}</Code>)}. Anyone on this network with
-                    a key can connect, and traffic is not encrypted: use it only on networks you trust.
-                  </>
+                  tx(
+                    "Reachable at {addresses}. Anyone on this network with a key can connect, and traffic is not encrypted: use it only on networks you trust.",
+                    { addresses: remote.map((u) => <Code key={u}>{u}</Code>) },
+                  )
                 ) : (
-                  "Off: only programs on this computer can connect."
+                  t("Off: only programs on this computer can connect.")
                 )}
               </p>
             </div>
@@ -166,10 +164,10 @@ export function AgentSettings({ confirm }: { confirm: (spec: PromptSpec) => void
                 if (status.config.lan) void configure({ lan: false })
                 else
                   confirm({
-                    title: "Allow other computers to connect?",
+                    title: t("Allow other computers to connect?"),
                     detail:
-                      "Agents on other machines on this network will be able to connect with a key. Traffic is plain HTTP, so use this only on a network you trust.",
-                    confirmLabel: "Allow",
+                      t("Agents on other machines on this network will be able to connect with a key. Traffic is plain HTTP, so use this only on a network you trust."),
+                    confirmLabel: t("Allow"),
                     onConfirm: () => configure({ lan: true }),
                   })
               }}
@@ -180,24 +178,23 @@ export function AgentSettings({ confirm }: { confirm: (spec: PromptSpec) => void
 
       {/* Keys */}
       <div>
-        <p className="text-[12.5px] font-medium text-foreground">API keys</p>
+        <p className="text-[12.5px] font-medium text-foreground">{t("API keys")}</p>
         <p className="mt-0.5 text-[11.5px] leading-relaxed text-subtle">
-          Each agent connecting over HTTP needs a key. Read-only keys can search and read; keys with
-          write access can also subscribe, star and mark articles read.
+          {t("Each agent connecting over HTTP needs a key. Read-only keys can search and read; keys with write access can also subscribe, star and mark articles read.")}
         </p>
         <div className="mt-2 flex gap-1.5">
           <input
-            aria-label="Key name"
+            aria-label={t("Key name")}
             value={newName}
             onChange={(e) => setNewName(e.target.value)}
             onKeyDown={(e) => e.key === "Enter" && newName.trim() && void createKey()}
-            placeholder="Name, e.g. Claude Code on laptop"
+            placeholder={t("Name, e.g. Claude Code on laptop")}
             className="h-8 min-w-0 flex-1 rounded-md border border-input bg-secondary px-2.5 text-[12px] outline-hidden placeholder:text-subtle focus:border-system"
           />
-          <div role="radiogroup" aria-label="Key access" className="flex rounded-md border border-border p-[2px]">
+          <div role="radiogroup" aria-label={t("Key access")} className="flex rounded-md border border-border p-[2px]">
             {[
-              [false, "Read"],
-              [true, "Read + write"],
+              [false, t("Read")],
+              [true, t("Read + write")],
             ].map(([w, label]) => (
               <button
                 key={String(w)}
@@ -221,14 +218,14 @@ export function AgentSettings({ confirm }: { confirm: (spec: PromptSpec) => void
             className="row flex h-8 items-center gap-1.5 border border-system px-2.5 text-[12px] font-medium text-foreground hover:bg-secondary disabled:border-border disabled:opacity-50"
           >
             <KeyRound size={12} />
-            Create
+            {t("Create")}
           </button>
         </div>
 
         {fresh && (
           <div className="mt-2 rounded-md border border-system/50 bg-elevated p-2.5" data-fresh-key>
             <p className="text-[11.5px] text-foreground">
-              Copy this key now. It is shown once and not stored anywhere you can see it again.
+              {t("Copy this key now. It is shown once and not stored anywhere you can see it again.")}
             </p>
             <div className="mt-1.5 flex items-center gap-2">
               <code className="min-w-0 flex-1 break-all font-mono text-[11.5px] text-foreground">{fresh}</code>
@@ -244,15 +241,15 @@ export function AgentSettings({ confirm }: { confirm: (spec: PromptSpec) => void
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-[12px] text-foreground">{k.name}</p>
                   <p className="font-mono text-[10.5px] text-subtle">
-                    {k.prefix}… · {k.write ? "read + write" : "read"} ·{" "}
-                    {k.lastUsed ? `used ${ago(k.lastUsed)}` : "never used"}
+                    {k.prefix}… · {k.write ? t("read + write") : t("read")} ·{" "}
+                    {k.lastUsed ? t("used {time}", { time: ago(k.lastUsed) }) : t("never used")}
                   </p>
                 </div>
                 <button
                   type="button"
                   onClick={() => revoke(k)}
-                  title="Revoke"
-                  aria-label={`Revoke ${k.name}`}
+                  title={t("Revoke")}
+                  aria-label={t("Revoke {name}", { name: k.name })}
                   className="row grid h-7 w-7 place-items-center text-subtle hover:bg-secondary hover:text-destructive"
                 >
                   <Trash2 size={13} />
@@ -265,7 +262,7 @@ export function AgentSettings({ confirm }: { confirm: (spec: PromptSpec) => void
 
       {/* Connecting */}
       <div>
-        <p className="text-[12.5px] font-medium text-foreground">Connect an agent</p>
+        <p className="text-[12.5px] font-medium text-foreground">{t("Connect an agent")}</p>
         <div className="mt-2 flex flex-wrap gap-1">
           {CLIENTS.map((c) => (
             <button
@@ -283,8 +280,7 @@ export function AgentSettings({ confirm }: { confirm: (spec: PromptSpec) => void
         </div>
         <Snippets client={client} url={local} exe={exe} keyText={key} serverOn={on} />
         <p className="mt-2 text-[11px] leading-relaxed text-subtle">
-          The full guide, with every tool and an example of each answer, is in docs/mcp.md in the
-          Turbo Reader repository.
+          {t("The full guide, with every tool and an example of each answer, is in docs/mcp.md in the Turbo Reader repository.")}
         </p>
       </div>
 
@@ -293,9 +289,9 @@ export function AgentSettings({ confirm }: { confirm: (spec: PromptSpec) => void
       {/* Activity */}
       <div>
         <div className="flex items-center justify-between">
-          <p className="text-[12.5px] font-medium text-foreground">Recent agent activity</p>
+          <p className="text-[12.5px] font-medium text-foreground">{t("Recent agent activity")}</p>
           <button type="button" onClick={() => void load()} className="text-[11px] text-subtle hover:text-foreground">
-            Refresh
+            {t("Refresh")}
           </button>
         </div>
         {activity.length > 6 && (
@@ -303,15 +299,15 @@ export function AgentSettings({ confirm }: { confirm: (spec: PromptSpec) => void
             <ListFilter
               value={activityQuery}
               onChange={setActivityQuery}
-              placeholder="Filter by key or tool"
-              label="Filter agent activity"
+              placeholder={t("Filter by key or tool")}
+              label={t("Filter agent activity")}
             />
           </div>
         )}
         {activity.length === 0 ? (
-          <p className="mt-1 text-[11.5px] text-subtle">No calls yet.</p>
+          <p className="mt-1 text-[11.5px] text-subtle">{t("No calls yet.")}</p>
         ) : shownActivity.length === 0 ? (
-          <p className="mt-1.5 text-[11.5px] text-subtle">No call matches.</p>
+          <p className="mt-1.5 text-[11.5px] text-subtle">{t("No call matches.")}</p>
         ) : (
           <ul className="mt-1.5 max-h-40 space-y-0.5 overflow-y-auto font-mono text-[10.5px] text-muted-foreground" data-activity>
             {shownActivity.map((a, i) => (
@@ -340,27 +336,27 @@ function Snippets({ client, url, exe, keyText, serverOn }: { client: Client; url
   const blocks: { title: string; text: string }[] = []
   if (client === "Claude Code") {
     blocks.push({
-      title: "Over HTTP (this app running, with a key)",
+      title: t("Over HTTP (this app running, with a key)"),
       text: `claude mcp add --transport http turbo-reader ${url} --header "Authorization: Bearer ${keyText}"`,
     })
     blocks.push({
-      title: "Or let Claude Code start it (read-only; add --allow-write to change things)",
+      title: t("Or let Claude Code start it (read-only; add --allow-write to change things)"),
       // A shell command: the path is quoted as-is, not JSON-escaped.
       text: `claude mcp add turbo-reader -- "${exe.command}" ${args.join(" ")}`,
     })
   } else if (client === "Codex") {
     blocks.push({
-      title: "In ~/.codex/config.toml (Codex starts Turbo Reader itself)",
+      title: t("In ~/.codex/config.toml (Codex starts Turbo Reader itself)"),
       text: `[mcp_servers.turbo-reader]\ncommand = ${q(exe.command)}\nargs = [${args.map(q).join(", ")}]`,
     })
   } else if (client === "Claude Desktop") {
     blocks.push({
-      title: "In claude_desktop_config.json (Settings > Developer > Edit Config)",
+      title: t("In claude_desktop_config.json (Settings > Developer > Edit Config)"),
       text: JSON.stringify({ mcpServers: { "turbo-reader": { command: exe.command, args } } }, null, 2),
     })
   } else {
     blocks.push({
-      title: "In ~/.cursor/mcp.json (this app running, with a key)",
+      title: t("In ~/.cursor/mcp.json (this app running, with a key)"),
       text: JSON.stringify({ mcpServers: { "turbo-reader": { url, headers: { Authorization: `Bearer ${keyText}` } } } }, null, 2),
     })
   }
@@ -376,7 +372,7 @@ function Snippets({ client, url, exe, keyText, serverOn }: { client: Client; url
         </div>
       ))}
       {!serverOn && client !== "Codex" && client !== "Claude Desktop" && (
-        <p className="text-[11px] text-subtle">The HTTP setup needs "Allow AI agents to connect" on.</p>
+        <p className="text-[11px] text-subtle">{t("The HTTP setup needs \"Allow AI agents to connect\" on.")}</p>
       )}
     </div>
   )

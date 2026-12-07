@@ -148,10 +148,14 @@ export function setLanguage(next: string) {
   for (const l of listeners) l()
 }
 
-function subscribe(fn: () => void) {
+/** Runs `fn` after every language change. Returns the way to stop. */
+export function onLanguageChange(fn: () => void): () => void {
   listeners.add(fn)
-  return () => listeners.delete(fn)
+  return () => {
+    listeners.delete(fn)
+  }
 }
+const subscribe = onLanguageChange
 
 export function currentLanguage(): Language {
   return current

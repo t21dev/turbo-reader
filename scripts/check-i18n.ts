@@ -9,7 +9,8 @@
 //   npm run check:i18n -- --strict        also fail on strings no longer in the code (CI)
 //   npm run check:i18n -- --keys          every string, as JSON
 //
-// Strings come from t('…'), tn(n, '…', '…'), tx('…', …) and m('…') in src/.
+// Strings come from t('…'), tn(n, '…', '…'), tx('…', …), m('…') and
+// titled('…', id) (keymap.ts, which translates its label) in src/.
 // A translation must keep the same {placeholders} as its English, and every
 // file needs "@language". Those two always fail the check.
 import { readFileSync, readdirSync, statSync, writeFileSync, existsSync } from 'node:fs';
@@ -47,8 +48,8 @@ function extract(): Map<string, string> {
     if (path.endsWith(join('lib', 'i18n.ts'))) continue;
     const src = readFileSync(path, 'utf8');
     const where = relative(ROOT, path).replace(/\\/g, '/');
-    // t('…'), m('…'), tx('…', {…}): the first argument.
-    for (const m of src.matchAll(new RegExp(String.raw`\b(?:t|m|tx)\(\s*` + STR, 'g'))) add(lit(m, 1), where);
+    // t('…'), m('…'), tx('…', {…}), titled('…', id): the first argument.
+    for (const m of src.matchAll(new RegExp(String.raw`\b(?:t|m|tx|titled)\(\s*` + STR, 'g'))) add(lit(m, 1), where);
     // tn(count, '…one', '…other')
     for (const m of src.matchAll(new RegExp(String.raw`\btn\(\s*[^,]+?,\s*` + STR + String.raw`\s*,\s*` + STR, 'g'))) {
       add(lit(m, 1), where);

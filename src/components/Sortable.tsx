@@ -1,6 +1,7 @@
 import { useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from "react"
 import { GripVertical } from "lucide-react"
 import { cn } from "@/lib/utils"
+import { t } from "@/lib/i18n"
 
 type Props = {
   /** Stable keys, in the current order. */
@@ -71,7 +72,7 @@ export function SortableList({ keys, onReorder, label, row, className, data }: P
     const [k] = next.splice(from, 1)
     next.splice(to, 0, k)
     onReorder(next)
-    setSaid(`${label(k)} moved to position ${to + 1} of ${keys.length}`)
+    setSaid(t("{name} moved to position {position} of {total}", { name: label(k), position: to + 1, total: keys.length }))
   }
 
   function onKey(e: KeyboardEvent<HTMLButtonElement>, key: string) {
@@ -107,8 +108,8 @@ export function SortableList({ keys, onReorder, label, row, className, data }: P
               else handles.current.delete(key)
             }}
             type="button"
-            aria-label={`Reorder ${label(key)}`}
-            title="Drag to reorder, or use Up and Down"
+            aria-label={t("Reorder {name}", { name: label(key) })}
+            title={t("Drag to reorder, or use Up and Down")}
             onPointerDown={(e) => begin(e, key)}
             onPointerMove={move}
             onPointerUp={end}

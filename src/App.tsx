@@ -37,6 +37,7 @@ import { useNavHistory } from "@/lib/navHistory"
 import { nextUnread } from "@/lib/feedOrder"
 import { actionFor, comboOf, hasCommandModifier, hintFor, titled, useBindings } from "@/lib/keymap"
 import { LOAD_FULL_EVENT } from "@/components/Reader"
+import { t, tn } from "@/lib/i18n"
 
 // Panels that are not on the first screen load in their own chunk, so the
 // launch has less script to parse. They are fetched once the app is idle, so
@@ -320,9 +321,9 @@ export default function App() {
     const failed = urls.filter((_, i) => results[i].status === "rejected")
     await afterTreeChange()
     const added = urls.length - failed.length
-    if (added > 0) notify(`Subscribed to ${added} feed${added === 1 ? "" : "s"}.`)
+    if (added > 0) notify(tn(added, "Subscribed to {count} feed.", "Subscribed to {count} feeds."))
     if (failed.length > 0) {
-      notify(`Could not subscribe to ${failed.join(", ")}. Try again later.`, "error")
+      notify(t("Could not subscribe to {urls}. Try again later.", { urls: failed.join(", ") }), "error")
     }
     // Their icons arrive with the next refresh; start one now.
     if (added > 0) void refresh()
@@ -340,9 +341,9 @@ export default function App() {
 
     renameSource: (s: Source) =>
       setPrompt({
-        title: "Rename feed",
-        field: { label: "Name", value: s.name },
-        confirmLabel: "Rename",
+        title: t("Rename feed"),
+        field: { label: t("Name"), value: s.name },
+        confirmLabel: t("Rename"),
         onConfirm: async (name) => {
           await api.updateSource(s.id, { name })
           await afterTreeChange()
@@ -350,7 +351,7 @@ export default function App() {
       }),
 
     moveSource: (s: Source, groupId: number | null) =>
-      void attempt("Moving the feed", async () => {
+      void attempt(t("Moving the feed"), async () => {
         await api.moveSource(s.id, groupId)
         await afterTreeChange()
       }),
@@ -358,7 +359,7 @@ export default function App() {
     // A lower limit deletes articles, so it asks first and says how many.
     // A limit that removes nothing needs no confirmation.
     setKeepLimit: (s: Source, keepLimit: number) =>
-      void attempt("Changing retention", async () => {
+      void attempt(t("Changing retention"), async () => {
         const removes = await api.retentionPreview(s.id, keepLimit)
         const apply = async () => {
           await api.updateSource(s.id, { keepLimit })
@@ -366,35 +367,37 @@ export default function App() {
         }
         if (removes === 0) return apply()
         setPrompt({
-          title: `Keep only the last ${keepLimit} from ${s.name}?`,
-          detail:
-            `This removes ${removes} older article${removes === 1 ? "" : "s"} now, and keeps ` +
-            "trimming as new ones arrive. Starred articles are always kept. This cannot be undone.",
-          confirmLabel: `Remove ${removes}`,
+          title: t("Keep only the last {count} from {name}?", { count: keepLimit, name: s.name }),
+          detail: tn(
+            removes,
+            "This removes {count} older article now, and keeps trimming as new ones arrive. Starred articles are always kept. This cannot be undone.",
+            "This removes {count} older articles now, and keeps trimming as new ones arrive. Starred articles are always kept. This cannot be undone.",
+          ),
+          confirmLabel: t("Remove {count}", { count: removes }),
           destructive: true,
           onConfirm: apply,
         })
       }),
 
     toggleFullContent: (s: Source) =>
-      void attempt("Changing the feed", async () => {
+      void attempt(t("Changing the feed"), async () => {
         await api.updateSource(s.id, { fullContent: !s.fullContent })
         await afterTreeChange()
       }),
 
     togglePin: (s: Source) =>
-      void attempt(s.pinned ? "Unpinning" : "Pinning", async () => {
+      void attempt(s.pinned ? t("Unpinning") : t("Pinning"), async () => {
         await api.setPinned(s.id, !s.pinned)
         await afterTreeChange()
       }),
 
     deleteSource: (s: Source) =>
       setPrompt({
-        title: `Delete ${s.name}?`,
-        detail:
-          "The feed and every article it brought in are removed. Starred articles go too. " +
-          "This cannot be undone.",
-        confirmLabel: "Delete",
+        title: t("Delete {name}?", { name: s.name }),
+        detail: t(
+          "The feed and every article it brought in are removed. Starred articles go too. This cannot be undone.",
+        ),
+        confirmLabel: t("Delete"),
         destructive: true,
         onConfirm: async () => {
           await api.deleteSource(s.id)
@@ -405,9 +408,9 @@ export default function App() {
 
     renameGroup: (g: Group) =>
       setPrompt({
-        title: "Rename folder",
-        field: { label: "Name", value: g.name },
-        confirmLabel: "Rename",
+        title: t("Rename folder"),
+        field: { label: t("Name"), value: g.name },
+        confirmLabel: t("Rename"),
         onConfirm: async (name) => {
           await api.renameGroup(g.id, name)
           await afterTreeChange()
@@ -416,9 +419,9 @@ export default function App() {
 
     deleteGroup: (g: Group) =>
       setPrompt({
-        title: `Delete the folder ${g.name}?`,
-        detail: "Its feeds are kept and moved out of the folder. No articles are removed.",
-        confirmLabel: "Delete folder",
+        title: t("Delete the folder {name}?", { name: g.name }),
+        detail: t("Its feeds are kept and moved out of the folder. No articles are removed."),
+        confirmLabel: t("Delete folder"),
         destructive: true,
         onConfirm: async () => {
           await api.deleteGroup(g.id)
@@ -429,9 +432,9 @@ export default function App() {
 
     newGroup: () =>
       setPrompt({
-        title: "New folder",
-        field: { label: "Name", value: "", placeholder: "Reading" },
-        confirmLabel: "Create",
+        title: t("New folder"),
+        field: { label: t("Name"), value: "", placeholder: t("Reading") },
+        confirmLabel: t("Create"),
         onConfirm: async (name) => {
           await api.createGroup(name)
           await afterTreeChange()
@@ -443,20 +446,25 @@ export default function App() {
       home and the bell all reload from the feeds-updated event. */
   async function retrySource(id: number) {
     if (retrying.has(id)) return
-    const name = sources.find((x) => x.id === id)?.name ?? "The feed"
+    const name = sources.find((x) => x.id === id)?.name ?? t("The feed")
     setRetrying((prev) => new Set(prev).add(id))
     try {
       const report = await api.fetchSource(id)
       const error = report.errors[0]?.[1]
-      if (error) notify(`${name} is still failing: ${error}`, "error")
+      if (error) notify(t("{name} is still failing: {error}", { name, error }), "error")
       else
         notify(
           report.newItems > 0
-            ? `${name} is working again, with ${report.newItems} new article${report.newItems === 1 ? "" : "s"}.`
-            : `${name} is working again.`,
+            ? tn(
+                report.newItems,
+                "{name} is working again, with {count} new article.",
+                "{name} is working again, with {count} new articles.",
+                { name },
+              )
+            : t("{name} is working again.", { name }),
         )
     } catch (err) {
-      notify(`Retrying ${name} failed: ${reason(err)}`, "error")
+      notify(t("Retrying {name} failed: {error}", { name, error: reason(err) }), "error")
     } finally {
       setRetrying((prev) => {
         const next = new Set(prev)
@@ -477,7 +485,7 @@ export default function App() {
         setHomeRevision((n) => n + 1)
       }
     } catch (err) {
-      notify(`Refreshing failed: ${String(err)}`, "error")
+      notify(t("Refreshing failed: {error}", { error: String(err) }), "error")
     } finally {
       setBusy(false)
     }
@@ -512,11 +520,11 @@ export default function App() {
 
   /** Shows an article. True once it is on screen. */
   async function selectItem(it: ItemSummary): Promise<boolean> {
-    const full = await attempt("Opening the article", () => api.getItem(it.id))
+    const full = await attempt(t("Opening the article"), () => api.getItem(it.id))
     if (!full) return false
     setCurrent(full)
     if (!it.read) {
-      if ((await attempt("Marking it read", () => api.setRead([it.id], true))) === undefined) return true
+      if ((await attempt(t("Marking it read"), () => api.setRead([it.id], true))) === undefined) return true
       setItems((prev) => prev.map((x) => (x.id === it.id ? { ...x, read: true } : x)))
       setSources((prev) =>
         prev.map((s) => (s.id === it.sourceId ? { ...s, unread: Math.max(0, s.unread - 1) } : s)),
@@ -526,13 +534,13 @@ export default function App() {
   }
 
   async function toggleStar(id: number, starred: boolean) {
-    if ((await attempt(starred ? "Starring" : "Unstarring", () => api.setStarred(id, starred))) === undefined) return
+    if ((await attempt(starred ? t("Starring") : t("Unstarring"), () => api.setStarred(id, starred))) === undefined) return
     setItems((prev) => prev.map((x) => (x.id === id ? { ...x, starred } : x)))
     setCurrent((prev) => (prev && prev.id === id ? { ...prev, starred } : prev))
   }
 
   async function toggleRead(id: number, sourceId: number | undefined, read: boolean) {
-    if ((await attempt("Changing read state", () => api.setRead([id], read))) === undefined) return
+    if ((await attempt(t("Changing read state"), () => api.setRead([id], read))) === undefined) return
     setItems((prev) => prev.map((x) => (x.id === id ? { ...x, read } : x)))
     setCurrent((prev) => (prev && prev.id === id ? { ...prev, read } : prev))
     if (sourceId !== undefined) {
@@ -546,11 +554,11 @@ export default function App() {
 
   /** Hiding has no undo in the interface, so it confirms. Enter accepts. */
   function hide(id: number) {
-    const title = items.find((x) => x.id === id)?.title ?? current?.title ?? "this article"
+    const title = items.find((x) => x.id === id)?.title ?? current?.title ?? t("this article")
     setPrompt({
-      title: "Hide this article?",
-      detail: `"${title}" will not appear in any list again, including search.`,
-      confirmLabel: "Hide",
+      title: t("Hide this article?"),
+      detail: t("\"{title}\" will not appear in any list again, including search.", { title }),
+      confirmLabel: t("Hide"),
       destructive: true,
       onConfirm: async () => {
         await api.setHidden([id], true)
@@ -569,25 +577,44 @@ export default function App() {
         ? undefined
         : Math.floor(Date.now() / 1000) - olderThanDays * 86400
     const filter = { scope, id: scopeId ?? undefined, before }
-    const count = await attempt("Counting unread articles", () => api.markAllReadPreview(filter))
+    const count = await attempt(t("Counting unread articles"), () => api.markAllReadPreview(filter))
     if (count === undefined) return
     if (count === 0) {
-      notify("Nothing here is unread.")
+      notify(t("Nothing here is unread."))
       return
     }
-    const where =
-      scope === "source"
-        ? `in ${sources.find((x) => x.id === scopeId)?.name ?? "this feed"}`
-        : scope === "group"
-          ? `in ${groups.find((x) => x.id === scopeId)?.name ?? "this folder"}`
+    // Whole sentences for each case, so a translation can order them freely.
+    const name = scopeName()
+    const days = olderThanDays
+    const detail =
+      days === undefined
+        ? name !== null
+          ? t("Every unread article in {name}. This cannot be undone.", { name })
           : scope === "starred"
-            ? "among your starred articles"
-            : "across every feed"
-    const age = olderThanDays === undefined ? "" : ` older than ${olderThanDays} day${olderThanDays === 1 ? "" : "s"}`
+            ? t("Every unread article among your starred articles. This cannot be undone.")
+            : t("Every unread article across every feed. This cannot be undone.")
+        : name !== null
+          ? tn(
+              days,
+              "Every unread article older than {count} day in {name}. This cannot be undone.",
+              "Every unread article older than {count} days in {name}. This cannot be undone.",
+              { name },
+            )
+          : scope === "starred"
+            ? tn(
+                days,
+                "Every unread article older than {count} day among your starred articles. This cannot be undone.",
+                "Every unread article older than {count} days among your starred articles. This cannot be undone.",
+              )
+            : tn(
+                days,
+                "Every unread article older than {count} day across every feed. This cannot be undone.",
+                "Every unread article older than {count} days across every feed. This cannot be undone.",
+              )
     setPrompt({
-      title: `Mark ${count} article${count === 1 ? "" : "s"} as read?`,
-      detail: `Every unread article${age} ${where}. This cannot be undone.`,
-      confirmLabel: "Mark as read",
+      title: tn(count, "Mark {count} article as read?", "Mark {count} articles as read?"),
+      detail,
+      confirmLabel: t("Mark as read"),
       destructive: true,
       onConfirm: async () => {
         await api.markAllRead(filter)
@@ -609,7 +636,7 @@ export default function App() {
     const g = tree?.groups ?? groups
     const target = nextUnread(g, tree?.sources ?? sources, onHomePage ? "all" : scope, onHomePage ? null : scopeId, dir)
     if (!target) {
-      notify("Every feed is read.")
+      notify(t("Every feed is read."))
       return
     }
     // A feed in a closed folder: open the folder, so the sidebar shows where you are.
@@ -626,16 +653,16 @@ export default function App() {
       articles were read cannot be recovered afterwards. */
   async function markAllUnread() {
     const filter = { scope, id: scopeId ?? undefined }
-    const count = await attempt("Counting read articles", () => api.markAllUnreadPreview(filter))
+    const count = await attempt(t("Counting read articles"), () => api.markAllUnreadPreview(filter))
     if (count === undefined) return
     if (count === 0) {
-      notify("Nothing here is read yet.")
+      notify(t("Nothing here is read yet."))
       return
     }
     setPrompt({
-      title: `Mark ${count} article${count === 1 ? "" : "s"} as unread?`,
-      detail: `Every read article ${scopeWhere()}. Hidden articles stay hidden. Which ones you had read cannot be recovered.`,
-      confirmLabel: "Mark as unread",
+      title: tn(count, "Mark {count} article as unread?", "Mark {count} articles as unread?"),
+      detail: unreadDetail(),
+      confirmLabel: t("Mark as unread"),
       destructive: true,
       onConfirm: async () => {
         await api.markAllUnread(filter)
@@ -645,28 +672,37 @@ export default function App() {
     })
   }
 
-  /** Where the current list's articles come from, for confirmations. */
-  function scopeWhere() {
+  /** The feed or folder the current list comes from, for confirmations; null
+      for starred and everything. */
+  function scopeName(): string | null {
     return scope === "source"
-      ? `in ${sources.find((x) => x.id === scopeId)?.name ?? "this feed"}`
+      ? (sources.find((x) => x.id === scopeId)?.name ?? t("this feed"))
       : scope === "group"
-        ? `in ${groups.find((x) => x.id === scopeId)?.name ?? "this folder"}`
-        : scope === "starred"
-          ? "among your starred articles"
-          : "across every feed"
+        ? (groups.find((x) => x.id === scopeId)?.name ?? t("this folder"))
+        : null
+  }
+
+  /** What marking everything unread does, for its confirmation. */
+  function unreadDetail() {
+    const name = scopeName()
+    return name !== null
+      ? t("Every read article in {name}. Hidden articles stay hidden. Which ones you had read cannot be recovered.", { name })
+      : scope === "starred"
+        ? t("Every read article among your starred articles. Hidden articles stay hidden. Which ones you had read cannot be recovered.")
+        : t("Every read article across every feed. Hidden articles stay hidden. Which ones you had read cannot be recovered.")
   }
 
   /** The current list's name, shown above the cards. */
   const scopeTitle =
     scope === "source"
-      ? (sources.find((x) => x.id === scopeId)?.name ?? "Feed")
+      ? (sources.find((x) => x.id === scopeId)?.name ?? t("Feed"))
       : scope === "group"
-        ? (groups.find((x) => x.id === scopeId)?.name ?? "Folder")
+        ? (groups.find((x) => x.id === scopeId)?.name ?? t("Folder"))
         : scope === "starred"
-          ? "Starred"
+          ? t("Starred")
           : unreadOnly
-            ? "Unread"
-            : "All articles"
+            ? t("Unread")
+            : t("All articles")
 
   function select(nextScope: Scope, id: number | null) {
     setAtHome(false)
@@ -844,7 +880,7 @@ export default function App() {
           if (current) void hide(current.id)
           break
         case "open":
-          if (current?.link) void attempt("Opening the article", () => openUrl(current.link!))
+          if (current?.link) void attempt(t("Opening the article"), () => openUrl(current.link!))
           break
         case "full":
           // The reader on screen does the fetch, so its spinner and note show.
@@ -906,8 +942,8 @@ export default function App() {
           <button
             type="button"
             onClick={toggleView}
-            title={titled(view === "cards" ? "Switch to list view" : "Switch to card view", "view")}
-            aria-label={view === "cards" ? "Switch to list view" : "Switch to card view"}
+            title={view === "cards" ? titled("Switch to list view", "view") : titled("Switch to card view", "view")}
+            aria-label={view === "cards" ? t("Switch to list view") : t("Switch to card view")}
             className="row grid h-7 w-7 place-items-center text-muted-foreground hover:bg-secondary hover:text-foreground"
           >
             {view === "cards" ? <ListIcon size={14} /> : <LayoutGrid size={14} />}
@@ -917,7 +953,7 @@ export default function App() {
           type="button"
           onClick={() => setPaletteOpen(true)}
           title={titled("Search feeds, articles and settings", "palette")}
-          aria-label="Search feeds, articles and settings"
+          aria-label={t("Search feeds, articles and settings")}
           className="row grid h-7 w-7 place-items-center text-muted-foreground hover:bg-secondary hover:text-foreground"
         >
           <Search size={14} />
@@ -933,13 +969,13 @@ export default function App() {
             out here, and only where there is a list for it to change. */}
         <Menu
           width={232}
-          label="Menu"
+          label={t("Menu")}
           trigger={({ open, toggle }) => (
             <button
               type="button"
               onClick={toggle}
-              title="Menu"
-              aria-label="Menu"
+              title={t("Menu")}
+              aria-label={t("Menu")}
               className={cn(
                 "row grid h-7 w-7 place-items-center hover:bg-secondary hover:text-foreground",
                 open ? "bg-secondary text-foreground" : "text-muted-foreground",
@@ -959,7 +995,7 @@ export default function App() {
                   setSettingsOpen(true)
                 }}
               >
-                Settings
+                {t("Settings")}
               </MenuItem>
               <MenuItem
                 icon={<Keyboard size={13} />}
@@ -969,7 +1005,7 @@ export default function App() {
                   setShortcutsOpen(true)
                 }}
               >
-                Keyboard shortcuts
+                {t("Keyboard shortcuts")}
               </MenuItem>
               <MenuSeparator />
               <MenuItem
@@ -979,7 +1015,7 @@ export default function App() {
                   setAboutOpen(true)
                 }}
               >
-                About Turbo Reader
+                {t("About Turbo Reader")}
               </MenuItem>
             </>
           )}
@@ -1027,7 +1063,7 @@ export default function App() {
               onImportOpml={async () => {
                 const added = await pickAndImportOpml()
                 if (added === null) return
-                notify(`Imported ${added} feed${added === 1 ? "" : "s"}.`)
+                notify(tn(added, "Imported {count} feed.", "Imported {count} feeds."))
                 await afterImport()
               }}
               onSubscribe={subscribeStarters}
@@ -1224,7 +1260,7 @@ export default function App() {
         onAdded={async (id) => {
           await afterTreeChange()
           const name = (await api.listSources()).find((x) => x.id === id)?.name
-          notify(name ? `Subscribed to ${name}.` : "Subscribed.")
+          notify(name ? t("Subscribed to {name}.", { name }) : t("Subscribed."))
           select("source", id)
         }}
         onShowExisting={(id) => select("source", id)}

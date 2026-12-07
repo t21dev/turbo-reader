@@ -3,6 +3,7 @@ import { openUrl } from "@tauri-apps/plugin-opener"
 import { save as saveDialog } from "@tauri-apps/plugin-dialog"
 import { api } from "@/lib/api"
 import { isWindows } from "@/lib/platform"
+import { t } from "@/lib/i18n"
 
 /**
  * The right-click menu, app-wide.
@@ -45,7 +46,7 @@ export async function copyImage(src: string) {
   canvas.height = bitmap.height
   canvas.getContext("2d")?.drawImage(bitmap, 0, 0)
   const png = await new Promise<Blob>((resolve, reject) =>
-    canvas.toBlob((b) => (b ? resolve(b) : reject(new Error("The picture could not be copied"))), "image/png"),
+    canvas.toBlob((b) => (b ? resolve(b) : reject(new Error(t("The picture could not be copied")))), "image/png"),
   )
   await navigator.clipboard.write([new ClipboardItem({ "image/png": png })])
 }
@@ -75,10 +76,10 @@ async function popupFor(target: Element | null) {
     const link = target.closest<HTMLAnchorElement>("a[href]")?.href
     if (link && (web(link) || link.startsWith("mailto:"))) {
       await separate()
-      items.push(await MenuItem.new({ text: "Open link in browser", action: () => void openUrl(link) }))
+      items.push(await MenuItem.new({ text: t("Open link in browser"), action: () => void openUrl(link) }))
       items.push(
         await MenuItem.new({
-          text: link.startsWith("mailto:") ? "Copy email address" : "Copy link",
+          text: link.startsWith("mailto:") ? t("Copy email address") : t("Copy link"),
           action: () => void navigator.clipboard.writeText(link.replace(/^mailto:/, "")),
         }),
       )
@@ -88,9 +89,9 @@ async function popupFor(target: Element | null) {
     const src = img ? img.currentSrc || img.src : ""
     if (src && web(src)) {
       await separate()
-      items.push(await MenuItem.new({ text: "Copy image", action: () => void copyImage(src).catch(() => undefined) }))
-      items.push(await MenuItem.new({ text: "Copy image address", action: () => void navigator.clipboard.writeText(src) }))
-      items.push(await MenuItem.new({ text: "Save image as…", action: () => void saveImage(src).catch(() => undefined) }))
+      items.push(await MenuItem.new({ text: t("Copy image"), action: () => void copyImage(src).catch(() => undefined) }))
+      items.push(await MenuItem.new({ text: t("Copy image address"), action: () => void navigator.clipboard.writeText(src) }))
+      items.push(await MenuItem.new({ text: t("Save image as…"), action: () => void saveImage(src).catch(() => undefined) }))
     }
   }
   if (!items.length) return

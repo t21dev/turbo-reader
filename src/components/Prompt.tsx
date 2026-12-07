@@ -1,9 +1,11 @@
 import { useEffect, useRef, useState } from "react"
 import { AlertCircle } from "lucide-react"
+import { t } from "@/lib/i18n"
 import { reason } from "@/lib/notify"
 import { useDismissible } from "@/lib/presence"
 import { cn } from "@/lib/utils"
 
+/** Callers pass the text already translated, with t(). */
 export type PromptSpec = {
   title: string
   /** Shown under the title. Say what will happen, not what the button says. */
@@ -37,11 +39,11 @@ export function Prompt({ spec, onClose }: { spec: PromptSpec | null; onClose: ()
     // Select rather than place a caret: renaming usually replaces the name.
     // A plain confirmation focuses its button, so Enter confirms and Escape
     // cancels without reaching for the mouse.
-    const t = window.setTimeout(
+    const timer = window.setTimeout(
       () => (spec.field ? input.current?.select() : confirmBtn.current?.focus()),
       40,
     )
-    return () => window.clearTimeout(t)
+    return () => window.clearTimeout(timer)
   }, [spec])
 
   useEffect(() => {
@@ -135,7 +137,7 @@ export function Prompt({ spec, onClose }: { spec: PromptSpec | null; onClose: ()
             onClick={dismiss}
             className="row h-8 px-3 text-[12px] text-muted-foreground hover:bg-secondary hover:text-foreground"
           >
-            Cancel
+            {t("Cancel")}
           </button>
           <button
             ref={confirmBtn}

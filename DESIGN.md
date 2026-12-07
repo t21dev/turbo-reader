@@ -2,7 +2,7 @@
 
 This file records how Turbo Reader looks and behaves today, taken from the code. New UI must follow it. If the code and this file disagree, fix one of them on purpose; do not let them drift.
 
-Sources of truth: `src/index.css` (tokens, utilities, motion, and the Tailwind v4 `@theme` blocks that map tokens, fonts, radii, shadows, easings and animations), `src/lib/theme.tsx` (modes, accent, density, reading prefs), `src/lib/scale.ts` (interface size), `index.html` (first paint).
+Sources of truth: `src/index.css` (tokens, utilities, motion, and the Tailwind v4 `@theme` blocks that map tokens, fonts, radii, shadows, easings and animations), `src/lib/theme.tsx` (modes, accent, density, reading prefs), `src/lib/i18n.ts` (interface language), `src/lib/scale.ts` (interface size), `index.html` (first paint).
 
 ## Principles
 
@@ -101,6 +101,8 @@ The accent token is `--system`. Use it as `text-system`, `bg-system`, `border-sy
 
 Weights: 400 for body, `font-medium` for labels and unread headlines, `font-semibold` for titles. Headings get `tracking-tight`. Read headlines drop to `font-normal text-muted-foreground`.
 
+**Other scripts.** Geist covers Latin, Greek and Cyrillic. In the interface languages that need more (Bangla, Hindi, Arabic, Urdu, Chinese, Japanese) the chrome falls back to the system UI font through the `font-sans` stack. `<html lang>` is set to the interface language, so CJK picks Japanese or Chinese glyphs. No web fonts are added for them.
+
 Numbers that change or line up (counts, times, versions, sizes) get `.tabular` (`src/index.css:373`).
 
 **Reading.** Article bodies use `.prose-feed` (`src/index.css:402`): `var(--reader-font)`, `var(--reader-size)`, `leading-[1.7]`, `text-foreground/90`, links `text-system` with `decoration-system/40`. The column is `max-width: var(--reader-width)` with `px-7 py-8` (`Reader.tsx:350`).
@@ -127,17 +129,17 @@ Reading prefs affect the article only. The UI chrome is scaled separately.
 
 **Interface size** (`src/lib/scale.ts`): webview zoom 0.9, 1 (default), 1.15, 1.3, stepped with Ctrl/Cmd `+`, `-`, `0`. Never build a separate font-size setting for chrome.
 
-**Density** (`:root[data-density="compact"]`, `src/index.css:462`):
+**Density** (`DENSITIES` in `src/lib/theme.tsx`; `:root[data-density="…"]` in `src/index.css`). Four levels from the most room to the least; Comfortable is the default and has no block of its own (it is `:root`).
 
-| Variable | Comfortable | Compact |
-|---|---|---|
-| `--row-h` | 2rem | 1.75rem |
-| `--card-min` | 255px | 215px |
-| `--card-gap` | 1rem | 0.625rem |
-| `--card-pad` | 1.25rem | 0.75rem |
-| `--card-inset` | 0.875rem | 0.625rem |
+| Variable | Spacious | Comfortable | Compact | Dense |
+|---|---|---|---|---|
+| `--row-h` | 2.25rem | 2rem | 1.75rem | 1.5rem |
+| `--card-min` | 300px | 255px | 215px | 190px |
+| `--card-gap` | 1.25rem | 1rem | 0.625rem | 0.5rem |
+| `--card-pad` | 1.5rem | 1.25rem | 0.75rem | 0.5rem |
+| `--card-inset` | 1rem | 0.875rem | 0.625rem | 0.5rem |
 
-Compact also hides `.snippet`, shrinks `.thumb` to 2.5rem, and sets list `article h3` to 12.5px. New list surfaces must size from these variables (`h-(--row-h)`, `gap-(--card-gap)`; Tailwind v4's shorthand for `h-[var(--row-h)]`) and mark their secondary prose `.snippet`.
+Beyond the variables: Spacious pads `.list-row` to 0.875rem top and bottom, shows three lines of `.snippet` and grows `.thumb` to 4.5rem. Compact hides `.snippet`, shrinks `.thumb` to 2.5rem, and sets list `article h3` to 12.5px. Dense hides `.snippet` and `.thumb`, pads `.list-row` to 0.375rem and cuts `article h3` to one 12.5px line. New list surfaces must size from these variables (`h-(--row-h)`, `gap-(--card-gap)`; Tailwind v4's shorthand for `h-[var(--row-h)]`), carry `.list-row` on each row, and mark their secondary prose `.snippet` and thumbnails `.thumb`.
 
 ## Shape and borders
 
@@ -202,6 +204,14 @@ Reuse these class strings. Line numbers point at the reference implementation.
 **Segmented control** (`SettingsPanel.tsx:141`). Track `role="radiogroup"`, `grid gap-0.5 rounded-lg border border-border bg-background p-[3px]`, equal columns. Item `role="radio"` with `aria-checked`, `flex h-8 items-center justify-center gap-1.5 rounded-md px-2 text-[12px] font-medium`; selected `bg-elevated text-foreground`, idle `text-subtle hover:text-muted-foreground`; `focus-visible:ring-2 focus-visible:ring-ring/50`. Use it for every either/or setting. Inline compact variant beside a row: `p-[2px]`, items `h-7 text-[11.5px]` (`BackgroundPrefs.tsx:117`).
 
 **Radio cards** (`SettingsPanel.tsx:489`). `role="radiogroup"` grid `grid-cols-2 gap-1.5`; each `row flex border px-2.5 py-2 text-left`, selected `border-system bg-elevated text-foreground`, idle `border-border text-muted-foreground hover:bg-secondary`. Title 12px medium, note `text-[10.5px] text-subtle`.
+
+**Theme gallery** (`ThemePicker.tsx`). The one theme chooser, in Welcome and Settings > Appearance. A `role="radiogroup"` grid, `grid-cols-2 sm:grid-cols-4 gap-2`, of radio cards (`row flex flex-col gap-2 border p-1.5`, selected `border-system bg-elevated`, idle `border-border hover:bg-secondary`). Each card holds a small window (`h-14`, `h-16` in Welcome, `rounded-[6px] border`) drawn in its own palette: the palette classes (`light-preview`, `dark`, `paper`, `nord` …) on the preview element scope the tokens, and an inline `--system` keeps the reader's accent. System is half light, half dark. Under it the name (12px medium) and one note (10.5px subtle).
+
+**Accent dots** (`SettingsPanel.tsx`, Appearance). A setting line with the label left and a row of `h-6 w-6 rounded-full` radio swatches right, `gap-2`; selected `border-2 border-popover` plus a 2px `foreground` ring drawn as a box-shadow. The custom colour is the last dot (the conic exception below), and opens the hex field under the row.
+
+**Density control** (`SettingsPanel.tsx`, Appearance). The segmented control with four items, each a `DensityGlyph` (three 1.5px lines whose gap shrinks 5, 4, 3, 1.5px from Spacious to Dense) beside the level's name. The field label carries the current level ("Density · Comfortable"), and one helper line under it says what the level does.
+
+**Select dropdown** (`SettingsPanel.tsx`, `LanguagePicker`). For a choice of more than four options; four or fewer use a segmented control. A `Menu` whose trigger is `row flex h-8 w-[200px] items-center justify-between border border-border bg-background px-2.5 text-[12.5px]` with a 14px `ChevronDown` in `text-subtle`, `bg-secondary` while open; the options are `MenuItem`s with `checked`. Each language is written in its own name with `lang` set.
 
 **Checkbox cards** (`Welcome.tsx:113`). Same card shape with `role="checkbox"`; the box is `h-4 w-4 rounded-[4px] border`, checked `border-system bg-system text-background` with `Check size={11} strokeWidth={3}`.
 
@@ -288,3 +298,5 @@ Existing exceptions, not precedents: the Windows close button red `#e81123` and 
 6. Roles, `aria-*`, a `title` with the shortcut, Escape to close, visible focus.
 7. Empty and error states written as one plain sentence.
 8. An existing pattern from Components was reused before a new one was written.
+9. Every visible string, `title`, `aria-label`, placeholder and toast goes through `t()`, `tn()` or `tx()` from `src/lib/i18n.ts` (module-level labels use `m()`); see docs/translating.md. Checked with a long language (German) and a non-Latin one (Bengali or Japanese): nothing clips or overflows.
+10. Lists checked at all four densities.

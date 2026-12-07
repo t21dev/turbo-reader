@@ -5,6 +5,7 @@ import { MarkAllMenu, ViewControls } from "@/components/ArticleList"
 import { cn, relativeTime } from "@/lib/utils"
 import { FeedIcon } from "@/components/FeedIcon"
 import { CoverFallback } from "@/components/CoverFallback"
+import { t, useLanguage } from "@/lib/i18n"
 
 type Props = {
   items: ItemSummary[]
@@ -66,6 +67,7 @@ const Card = memo(function Card({
   onStar: (item: ItemSummary) => void
   onHide: (item: ItemSummary) => void
 }) {
+  useLanguage()
   return (
     <article
       onClick={() => onSelect(it)}
@@ -99,7 +101,7 @@ const Card = memo(function Card({
               e.stopPropagation()
               onHide(it)
             }}
-            title="Hide article"
+            title={t("Hide article")}
             className="shrink-0 opacity-0 transition-opacity duration-150 hover:text-foreground group-hover:opacity-70"
           >
             <EyeOff size={12} />
@@ -110,7 +112,7 @@ const Card = memo(function Card({
               e.stopPropagation()
               onStar(it)
             }}
-            title={it.starred ? "Unstar" : "Star"}
+            title={it.starred ? t("Unstar") : t("Star")}
             className={cn(
               "shrink-0 transition-opacity duration-150 hover:opacity-100 focus-visible:opacity-100",
               it.starred ? "opacity-100" : "opacity-0 group-hover:opacity-70",
@@ -200,7 +202,7 @@ export function CardGrid({
 
       {!loading && items.length === 0 && (
         <p className="animate-rise px-4 py-16 text-center text-[12px] text-subtle">
-          Nothing here yet.
+          {t("Nothing here yet.")}
         </p>
       )}
     </section>

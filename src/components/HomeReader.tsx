@@ -1,6 +1,7 @@
 import { useEffect } from "react"
 import { useDismissible } from "@/lib/presence"
 import { cn } from "@/lib/utils"
+import { t } from "@/lib/i18n"
 
 /**
  * An article opened from home, in a full-height panel over it. Closing it
@@ -41,7 +42,7 @@ export function HomeReader({
       <div
         role="dialog"
         aria-modal="true"
-        aria-label="Article"
+        aria-label={t("Article")}
         className={cn(
           "flex h-full w-[min(920px,100%)] overflow-hidden rounded-xl border border-border bg-background shadow-float",
           closing ? "animate-pop-out" : "animate-pop",

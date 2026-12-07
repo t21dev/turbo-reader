@@ -7,6 +7,7 @@ import type { AppPrefs } from "@/lib/prefs"
 import { recordUpdateCheck, useStoreCopy } from "@/lib/updates"
 import { TurboMark } from "@/components/TitleBar"
 import { CopyButton } from "@/components/CopyButton"
+import { t, tx } from "@/lib/i18n"
 import { useDismissible } from "@/lib/presence"
 import { cn } from "@/lib/utils"
 
@@ -87,15 +88,15 @@ export function AboutDialog({
                 Turbo Reader
               </h2>
               <p className="tabular mt-0.5 text-[12px] text-muted-foreground" data-version>
-                Version {version ?? ""}
+                {t("Version {version}", { version: version ?? "" })}
               </p>
             </div>
           </div>
           <button
             type="button"
             onClick={dismiss}
-            title="Close (Esc)"
-            aria-label="Close"
+            title={t("Close (Esc)")}
+            aria-label={t("Close")}
             className="row grid h-7 w-7 place-items-center text-muted-foreground hover:bg-secondary hover:text-foreground"
           >
             <X size={14} />
@@ -104,23 +105,26 @@ export function AboutDialog({
 
         <div className="px-6">
           <p className="text-[12.5px] leading-relaxed text-muted-foreground">
-            A fast, small reader for everything you follow. By{" "}
-            <button
-              type="button"
-              onClick={() => void openUrl("https://github.com/t21dev")}
-              className="text-foreground underline underline-offset-2 hover:text-system"
-            >
-              t21 dev
-            </button>{" "}
-            and{" "}
-            <button
-              type="button"
-              onClick={() => void openUrl("https://github.com/TriptoAfsin")}
-              className="text-foreground underline underline-offset-2 hover:text-system"
-            >
-              TriptoAfsin
-            </button>
-            . Free and open source under the MIT licence.
+            {tx("A fast, small reader for everything you follow. By {team} and {author}. Free and open source under the MIT licence.", {
+              team: (
+                <button
+                  type="button"
+                  onClick={() => void openUrl("https://github.com/t21dev")}
+                  className="text-foreground underline underline-offset-2 hover:text-system"
+                >
+                  t21 dev
+                </button>
+              ),
+              author: (
+                <button
+                  type="button"
+                  onClick={() => void openUrl("https://github.com/TriptoAfsin")}
+                  className="text-foreground underline underline-offset-2 hover:text-system"
+                >
+                  TriptoAfsin
+                </button>
+              ),
+            })}
           </p>
         </div>
 
@@ -128,7 +132,7 @@ export function AboutDialog({
           <div className="mt-5 border-t border-border px-6 py-5">
             <p className="flex items-center gap-2 text-[12px] text-muted-foreground" data-store-updates>
               <CheckCircle2 size={14} className="shrink-0 text-system" />
-              <span>Updates come through the Microsoft Store.</span>
+              <span>{t("Updates come through the Microsoft Store.")}</span>
             </p>
           </div>
         )}
@@ -142,7 +146,7 @@ export function AboutDialog({
               className="row flex h-9 w-full items-center justify-center gap-2 border border-border text-[12px] text-muted-foreground hover:bg-secondary hover:text-foreground disabled:opacity-50 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring/50"
             >
               <RefreshCw size={13} className={checking ? "animate-spin" : undefined} />
-              {checking ? "Checking" : "Check for updates"}
+              {checking ? t("Checking") : t("Check for updates")}
             </button>
 
             {update && !error && (
@@ -152,15 +156,15 @@ export function AboutDialog({
                     <p className="flex items-start gap-2 text-[12px] leading-relaxed text-foreground">
                       <ArrowUpCircle size={14} className="mt-px shrink-0 text-system" />
                       <span>
-                        Version <span className="tabular">{update.latest}</span> is out.
-                        {update.published ? ` Published ${update.published}.` : ""} You are on{" "}
-                        <span className="tabular">{update.current}</span>.
+                        {tx("Version {version} is out.", { version: <span className="tabular">{update.latest}</span> })}
+                        {update.published ? ` ${t("Published {date}.", { date: update.published })}` : ""}{" "}
+                        {tx("You are on {version}.", { version: <span className="tabular">{update.current}</span> })}
                       </span>
                     </p>
                     {update.upgrade ? (
                       <>
                         {/* A package manager put it here: updating any other way would leave two copies. */}
-                        <p className="mt-2 text-[11px] text-subtle">Update it the way you installed it:</p>
+                        <p className="mt-2 text-[11px] text-subtle">{t("Update it the way you installed it:")}</p>
                         <div className="mt-1 flex items-center gap-2 rounded-md border border-border bg-secondary py-1 pl-2.5 pr-1">
                           <code className="min-w-0 flex-1 break-all font-mono text-[11px] text-foreground" data-upgrade>
                             {update.upgrade}
@@ -173,7 +177,7 @@ export function AboutDialog({
                           className="row mt-1.5 flex h-9 w-full items-center justify-center gap-2 border border-border text-[12px] text-muted-foreground hover:bg-secondary hover:text-foreground"
                         >
                           <ExternalLink size={13} />
-                          What's new
+                          {t("What's new")}
                         </button>
                       </>
                     ) : (
@@ -183,7 +187,7 @@ export function AboutDialog({
                         className="row mt-2 flex h-9 w-full items-center justify-center gap-2 border border-system bg-elevated text-[12px] text-foreground hover:bg-secondary"
                       >
                         <Download size={13} />
-                        Get it from GitHub
+                        {t("Get it from GitHub")}
                       </button>
                     )}
                   </>
@@ -191,7 +195,7 @@ export function AboutDialog({
                   <p className="flex items-center gap-2 text-[12px] text-muted-foreground">
                     <CheckCircle2 size={14} className="shrink-0 text-system" />
                     <span>
-                      Up to date on <span className="tabular">{update.current}</span>.
+                      {tx("Up to date on {version}.", { version: <span className="tabular">{update.current}</span> })}
                     </span>
                   </p>
                 )}
@@ -206,12 +210,10 @@ export function AboutDialog({
             <div className="mt-4 flex items-start justify-between gap-4">
               <div className="min-w-0">
                 <p id="about-launch" className="text-[12.5px] font-medium text-foreground">
-                  Check at launch
+                  {t("Check at launch")}
                 </p>
                 <p className="mt-0.5 text-[11.5px] leading-relaxed text-subtle">
-                  Asks the Turbo Reader website and GitHub for the newest release when Turbo Reader
-                  opens, and shows a note in the title bar when there is one. Nothing about your
-                  feeds is sent.
+                  {t("Asks the Turbo Reader website and GitHub for the newest release when Turbo Reader opens, and shows a note in the title bar when there is one. Nothing about your feeds is sent.")}
                 </p>
               </div>
               <button
@@ -244,7 +246,7 @@ export function AboutDialog({
             className="row flex h-9 items-center justify-center gap-2 border border-border text-[12px] text-muted-foreground hover:bg-secondary hover:text-foreground"
           >
             <Github size={13} />
-            Source
+            {t("Source")}
           </button>
           <button
             type="button"
@@ -252,16 +254,16 @@ export function AboutDialog({
             className="row flex h-9 items-center justify-center gap-2 border border-border text-[12px] text-muted-foreground hover:bg-secondary hover:text-foreground"
           >
             <MessageSquare size={13} />
-            Feedback
+            {t("Feedback")}
           </button>
           <button
             type="button"
             onClick={() => void openUrl(SUPPORT)}
-            title="Support Team 21 on Patreon"
+            title={t("Support Team 21 on Patreon")}
             className="row flex h-9 items-center justify-center gap-2 border border-border text-[12px] text-muted-foreground hover:bg-secondary hover:text-foreground"
           >
             <Heart size={13} />
-            Support
+            {t("Support")}
           </button>
         </div>
       </div>

@@ -149,17 +149,29 @@ pub fn show_window(app: &AppHandle) {
     }
 }
 
+/// The tray's menu, in the interface language.
+fn tray_menu(app: &AppHandle) -> tauri::Result<Menu<tauri::Wry>> {
+    use crate::strings::tr;
+    let open = MenuItem::with_id(app, "open", tr("Open Turbo Reader", &[]), true, None::<&str>)?;
+    let refresh = MenuItem::with_id(app, "refresh", tr("Refresh now", &[]), true, None::<&str>)?;
+    let quit = MenuItem::with_id(app, "quit", tr("Quit Turbo Reader", &[]), true, None::<&str>)?;
+    Menu::with_items(app, &[&open, &refresh, &PredefinedMenuItem::separator(app)?, &quit])
+}
+
+/// After a language change: the tray, if it is up, gets a menu in the new one.
+pub fn relabel_tray(app: &AppHandle) {
+    if let Some(tray) = app.tray_by_id(TRAY_ID) {
+        if let Ok(menu) = tray_menu(app) {
+            let _ = tray.set_menu(Some(menu));
+        }
+    }
+}
+
 fn show_tray(app: &AppHandle) -> tauri::Result<()> {
     if app.tray_by_id(TRAY_ID).is_some() {
         return Ok(());
     }
-    let open = MenuItem::with_id(app, "open", "Open Turbo Reader", true, None::<&str>)?;
-    let refresh = MenuItem::with_id(app, "refresh", "Refresh now", true, None::<&str>)?;
-    let quit = MenuItem::with_id(app, "quit", "Quit Turbo Reader", true, None::<&str>)?;
-    let menu = Menu::with_items(
-        app,
-        &[&open, &refresh, &PredefinedMenuItem::separator(app)?, &quit],
-    )?;
+    let menu = tray_menu(app)?;
     let mut builder = TrayIconBuilder::with_id(TRAY_ID)
         .tooltip("Turbo Reader")
         .menu(&menu)
@@ -295,9 +307,12 @@ pub fn notify_new(app: &AppHandle, since: i64) {
         .collect::<Vec<_>>()
         .join(", ");
     if feeds.len() > 3 {
-        body.push_str(&format!(" and {} more feeds", feeds.len() - 3));
+        body = crate::strings::tr(
+            "{list} and {count} more feeds",
+            &[("list", body), ("count", (feeds.len() - 3).to_string())],
+        );
     }
-    let title = format!("{total} new article{}", if total == 1 { "" } else { "s" });
+    let title = crate::strings::trn(total, "{count} new article", "{count} new articles", &[]);
     if crate::package::notify(&title, &body) {
         return;
     }

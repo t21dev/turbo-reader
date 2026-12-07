@@ -3,12 +3,13 @@ import { isPermissionGranted, requestPermission } from "@tauri-apps/plugin-notif
 import { api, type BackgroundPrefs as Prefs } from "@/lib/api"
 import { isLinux, isMac, isWindows } from "@/lib/platform"
 import { cn } from "@/lib/utils"
+import { m, t } from "@/lib/i18n"
 import { KeepRunningOffer } from "@/components/KeepRunningOffer"
 
 const NOTIFY: { value: Prefs["notify"]; label: string }[] = [
-  { value: "off", label: "Off" },
-  { value: "all", label: "All feeds" },
-  { value: "pinned", label: "Pinned" },
+  { value: "off", label: m("Off") },
+  { value: "all", label: m("All feeds") },
+  { value: "pinned", label: m("Pinned") },
 ]
 
 /**
@@ -62,7 +63,7 @@ export function BackgroundPrefs({ withAgents = false }: { withAgents?: boolean }
     try {
       setAtLogin(await api.setStartAtLogin(on))
     } catch (err) {
-      setNote(`Could not change start at login: ${err}`)
+      setNote(t("Could not change start at login: {error}", { error: String(err) }))
     }
   }
 
@@ -75,8 +76,8 @@ export function BackgroundPrefs({ withAgents = false }: { withAgents?: boolean }
       if (!granted) {
         setNote(
           isMac
-            ? "Notifications are blocked. Allow them for Turbo Reader in System Settings > Notifications."
-            : "Notifications are blocked for Turbo Reader in your system settings.",
+            ? t("Notifications are blocked. Allow them for Turbo Reader in System Settings > Notifications.")
+            : t("Notifications are blocked for Turbo Reader in your system settings."),
         )
         return
       }
@@ -88,11 +89,13 @@ export function BackgroundPrefs({ withAgents = false }: { withAgents?: boolean }
     <div className="space-y-3" data-background-prefs>
       <Row
         id="bg-tray"
-        title="Keep running in the tray"
+        title={t("Keep running in the tray")}
         detail={
           isLinux
-            ? "Closing the window leaves Turbo Reader in the system tray, so it keeps refreshing. On GNOME the tray needs the AppIndicator extension."
-            : `Closing the window leaves Turbo Reader in the ${isMac ? "menu bar" : "notification area"}, so it keeps refreshing.`
+            ? t("Closing the window leaves Turbo Reader in the system tray, so it keeps refreshing. On GNOME the tray needs the AppIndicator extension.")
+            : isMac
+              ? t("Closing the window leaves Turbo Reader in the menu bar, so it keeps refreshing.")
+              : t("Closing the window leaves Turbo Reader in the notification area, so it keeps refreshing.")
         }
       >
         <Switch on={!!prefs?.closeToTray} disabled={!prefs} labelledBy="bg-tray" onToggle={() => void setTray(!prefs?.closeToTray)} />
@@ -101,11 +104,11 @@ export function BackgroundPrefs({ withAgents = false }: { withAgents?: boolean }
       {!flatpak && (
         <Row
           id="bg-login"
-          title="Start at login"
+          title={t("Start at login")}
           detail={
             prefs?.closeToTray
-              ? "Opens quietly in the tray when you sign in."
-              : "Opens when you sign in. Turn on the tray above to start it out of sight."
+              ? t("Opens quietly in the tray when you sign in.")
+              : t("Opens when you sign in. Turn on the tray above to start it out of sight.")
           }
         >
           <Switch on={atLogin} labelledBy="bg-login" onToggle={() => void setLogin(!atLogin)} />
@@ -114,8 +117,8 @@ export function BackgroundPrefs({ withAgents = false }: { withAgents?: boolean }
 
       <Row
         id="bg-notify"
-        title="New-article notifications"
-        detail="After a refresh in the background, one notification naming the feeds with something new."
+        title={t("New-article notifications")}
+        detail={t("After a refresh in the background, one notification naming the feeds with something new.")}
       >
         <div role="radiogroup" aria-labelledby="bg-notify" className="flex shrink-0 rounded-lg border border-border bg-background p-[2px]">
           {NOTIFY.map((o) => (
@@ -131,7 +134,7 @@ export function BackgroundPrefs({ withAgents = false }: { withAgents?: boolean }
                 prefs?.notify === o.value ? "bg-elevated text-foreground" : "text-subtle hover:text-muted-foreground",
               )}
             >
-              {o.label}
+              {t(o.label)}
             </button>
           ))}
         </div>
@@ -140,8 +143,10 @@ export function BackgroundPrefs({ withAgents = false }: { withAgents?: boolean }
       {isWindows && !withAgents && (
         <Row
           id="bg-memory"
-          title="Use less memory while hidden"
-          detail="While the window is minimised or in the tray, the page gives back memory it is not using. Nothing is closed, and it is back to normal as soon as you open the window."
+          title={t("Use less memory while hidden")}
+          detail={t(
+            "While the window is minimised or in the tray, the page gives back memory it is not using. Nothing is closed, and it is back to normal as soon as you open the window.",
+          )}
         >
           <Switch
             on={prefs?.lowMemoryHidden !== false}
@@ -155,8 +160,10 @@ export function BackgroundPrefs({ withAgents = false }: { withAgents?: boolean }
       {withAgents && (
         <Row
           id="bg-agents"
-          title="Let AI agents connect"
-          detail="A local server so Claude Code, Codex and other agents can use your feeds as a news source. Make a key for each one in Settings > AI agents."
+          title={t("Let AI agents connect")}
+          detail={t(
+            "A local server so Claude Code, Codex and other agents can use your feeds as a news source. Make a key for each one in Settings > AI agents.",
+          )}
         >
           <Switch on={!!agents} disabled={agents === null} labelledBy="bg-agents" onToggle={() => void setAgentAccess(!agents)} />
         </Row>

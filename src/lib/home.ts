@@ -1,14 +1,15 @@
 import { useEffect, useState } from "react"
 import type { BandLayout, HomeWindow } from "@/lib/api"
+import { m } from "@/lib/i18n"
 
 export type Section = "glance" | "search" | "pinned" | "categories"
 export type CardSize = "small" | "medium" | "large"
 
 export const SECTIONS: { key: Section; label: string }[] = [
-  { key: "glance", label: "Glance" },
-  { key: "search", label: "Search" },
-  { key: "pinned", label: "Pinned" },
-  { key: "categories", label: "Categories" },
+  { key: "glance", label: m("Glance") },
+  { key: "search", label: m("Search") },
+  { key: "pinned", label: m("Pinned") },
+  { key: "categories", label: m("Categories") },
 ]
 
 /** What the home page shows, and in what order. All of it the reader's call. */
@@ -143,23 +144,24 @@ export function useNow(seconds: boolean, enabled: boolean): Date {
   return now
 }
 
+/** Labels and hints are English, marked with m(): render them with t(). */
 export const LAYOUTS: { value: BandLayout; label: string; hint: string }[] = [
-  { value: "cards", label: "Cards", hint: "Cover art, four across" },
+  { value: "cards", label: m("Cards"), hint: m("Cover art, four across") },
   {
     value: "mosaic",
-    label: "Mosaic",
-    hint: "One lead tile, the rest around it",
+    label: m("Mosaic"),
+    hint: m("One lead tile, the rest around it"),
   },
   {
     value: "magazine",
-    label: "Magazine",
-    hint: "One story given room, headlines beside it",
+    label: m("Magazine"),
+    hint: m("One story given room, headlines beside it"),
   },
-  { value: "compact", label: "Compact", hint: "Small cards, no cover art" },
+  { value: "compact", label: m("Compact"), hint: m("Small cards, no cover art") },
   {
     value: "headlines",
-    label: "Headlines",
-    hint: "A numbered list, the densest option",
+    label: m("Headlines"),
+    hint: m("A numbered list, the densest option"),
   },
 ]
 
@@ -168,7 +170,7 @@ export const WINDOWS: {
   label: string
   countKey: "today" | "week" | "month"
 }[] = [
-  { value: "today", label: "Today", countKey: "today" },
-  { value: "week", label: "This week", countKey: "week" },
-  { value: "month", label: "This month", countKey: "month" },
+  { value: "today", label: m("Today"), countKey: "today" },
+  { value: "week", label: m("This week"), countKey: "week" },
+  { value: "month", label: m("This month"), countKey: "month" },
 ]

@@ -3,6 +3,7 @@ import { Check, Search } from "lucide-react"
 import { api } from "@/lib/api"
 import { systemStack } from "@/lib/theme"
 import { cn } from "@/lib/utils"
+import { locale, t } from "@/lib/i18n"
 
 /** Asked once a session: the list only changes when a font is installed. */
 let cached: Promise<string[]> | null = null
@@ -64,8 +65,12 @@ export function SystemFontList({
               setQuery("")
             }
           }}
-          placeholder={fonts ? `Search ${fonts.length} installed fonts` : "Looking for installed fonts"}
-          aria-label="Search installed fonts"
+          placeholder={
+            fonts
+              ? t("Search {count} installed fonts", { count: fonts.length.toLocaleString(locale()) })
+              : t("Looking for installed fonts")
+          }
+          aria-label={t("Search installed fonts")}
           spellCheck={false}
           autoComplete="off"
           className="h-7 w-full rounded-md border border-transparent bg-secondary pl-7 pr-2 text-[12px] outline-hidden transition-colors duration-150 ease-out placeholder:text-subtle focus:border-system"
@@ -73,12 +78,12 @@ export function SystemFontList({
       </div>
       <div
         role="listbox"
-        aria-label="Installed fonts"
+        aria-label={t("Installed fonts")}
         className={cn("overflow-y-auto overscroll-contain", compact ? "max-h-[180px]" : "max-h-[240px]")}
       >
         {fonts !== null && shown.length === 0 && (
           <p className="px-2 py-2 text-[12px] text-subtle">
-            {fonts.length === 0 ? "No installed fonts could be listed on this computer." : "No installed font matches."}
+            {fonts.length === 0 ? t("No installed fonts could be listed on this computer.") : t("No installed font matches.")}
           </p>
         )}
         {shown.map((f) => (

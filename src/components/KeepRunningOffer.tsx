@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react"
 import { api, type BackgroundPrefs } from "@/lib/api"
 import { isLinux, isMac } from "@/lib/platform"
+import { t } from "@/lib/i18n"
 
 const DISMISSED = "turbo-keep-running-offer-dismissed"
 
@@ -42,8 +43,13 @@ export function KeepRunningOffer({
   if (done) {
     return (
       <p role="status" className="text-[11.5px] text-subtle" data-keep-running-done>
-        Turbo Reader will keep running in the {place()} when you close the window. Change it in
-        Settings &gt; Background.
+        {isMac
+          ? t("Turbo Reader will keep running in the menu bar when you close the window. Change it in Settings > Background.")
+          : isLinux
+            ? t("Turbo Reader will keep running in the system tray when you close the window. Change it in Settings > Background.")
+            : t(
+                "Turbo Reader will keep running in the notification area when you close the window. Change it in Settings > Background.",
+              )}
       </p>
     )
   }
@@ -73,10 +79,17 @@ export function KeepRunningOffer({
 
   return (
     <div className="rounded-lg border border-border bg-elevated/40 px-3 py-2.5" data-keep-running-offer>
-      <p className="text-[12px] font-medium text-foreground">Keep Turbo Reader running for your agents?</p>
+      <p className="text-[12px] font-medium text-foreground">{t("Keep Turbo Reader running for your agents?")}</p>
       <p className="mt-0.5 text-[11.5px] leading-relaxed text-subtle">
-        Agents can only reach your feeds while the app is running. With this on, closing the window
-        leaves it in the {place()} instead of quitting.
+        {isMac
+          ? t("Agents can only reach your feeds while the app is running. With this on, closing the window leaves it in the menu bar instead of quitting.")
+          : isLinux
+            ? t(
+                "Agents can only reach your feeds while the app is running. With this on, closing the window leaves it in the system tray instead of quitting.",
+              )
+            : t(
+                "Agents can only reach your feeds while the app is running. With this on, closing the window leaves it in the notification area instead of quitting.",
+              )}
       </p>
       <div className="mt-2 flex items-center gap-1.5">
         <button
@@ -84,14 +97,14 @@ export function KeepRunningOffer({
           onClick={() => void keepRunning()}
           className="row h-7 bg-system px-2.5 text-[11.5px] font-medium text-background hover:opacity-90"
         >
-          Keep running
+          {t("Keep running")}
         </button>
         <button
           type="button"
           onClick={notNow}
           className="row h-7 px-2.5 text-[11.5px] text-subtle hover:bg-secondary hover:text-foreground"
         >
-          Not now
+          {t("Not now")}
         </button>
       </div>
       {error && (
@@ -101,8 +114,4 @@ export function KeepRunningOffer({
       )}
     </div>
   )
-}
-
-function place(): string {
-  return isMac ? "menu bar" : isLinux ? "system tray" : "notification area"
 }

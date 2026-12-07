@@ -1,21 +1,22 @@
 import { useState } from "react"
 import { ArrowLeft, ArrowRight, Check, FileUp, Keyboard, Loader2, Plus } from "lucide-react"
 import { cn } from "@/lib/utils"
+import { m, t, tn, tx } from "@/lib/i18n"
 import { ThemePicker } from "@/components/ThemePicker"
 import { BackgroundPrefs } from "@/components/BackgroundPrefs"
 
 /** A few well-known feeds across subjects, so a new reader has something to
     read within seconds. Each was checked to serve a working feed. */
 const STARTERS = [
-  { name: "Hacker News", topic: "Tech links and discussion", url: "https://news.ycombinator.com/rss" },
-  { name: "The Verge", topic: "Technology news", url: "https://www.theverge.com/rss/index.xml" },
-  { name: "Ars Technica", topic: "Science and technology", url: "https://feeds.arstechnica.com/arstechnica/index" },
-  { name: "BBC News", topic: "World news", url: "https://feeds.bbci.co.uk/news/rss.xml" },
-  { name: "Smashing Magazine", topic: "Web design and development", url: "https://www.smashingmagazine.com/feed/" },
-  { name: "xkcd", topic: "A webcomic", url: "https://xkcd.com/atom.xml" },
+  { name: "Hacker News", topic: m("Tech links and discussion"), url: "https://news.ycombinator.com/rss" },
+  { name: "The Verge", topic: m("Technology news"), url: "https://www.theverge.com/rss/index.xml" },
+  { name: "Ars Technica", topic: m("Science and technology"), url: "https://feeds.arstechnica.com/arstechnica/index" },
+  { name: "BBC News", topic: m("World news"), url: "https://feeds.bbci.co.uk/news/rss.xml" },
+  { name: "Smashing Magazine", topic: m("Web design and development"), url: "https://www.smashingmagazine.com/feed/" },
+  { name: "xkcd", topic: m("A webcomic"), url: "https://xkcd.com/atom.xml" },
 ] as const
 
-const STEPS = ["Your feeds", "A look", "How it runs"] as const
+const STEPS = [m("Your feeds"), m("A look"), m("How it runs")] as const
 
 /**
  * What a fresh install shows instead of an empty page, in three short steps:
@@ -72,7 +73,7 @@ export function Welcome({
       <div className="mx-auto flex min-h-full w-full max-w-[640px] flex-col px-6 pb-10 pt-12">
         <header>
           <p className="text-[12px] text-subtle" data-welcome-step>
-            Step {step + 1} of {STEPS.length} · {STEPS[step]}
+            {t("Step {step} of {total}", { step: step + 1, total: STEPS.length })} · {t(STEPS[step])}
           </p>
           <div className="mt-2 flex gap-1.5" aria-hidden>
             {STEPS.map((s, i) => (
@@ -90,10 +91,11 @@ export function Welcome({
         <div key={step} className="animate-rise mt-9 flex-1">
           {step === 0 && (
             <>
-              <h1 className="text-[1.6rem] font-semibold leading-tight tracking-tight">Welcome to Turbo Reader</h1>
+              <h1 className="text-[1.6rem] font-semibold leading-tight tracking-tight">{t("Welcome to Turbo Reader")}</h1>
               <p className="mt-2 max-w-[52ch] text-[13.5px] leading-relaxed text-muted-foreground">
-                Follow the sites you read and their new articles come to you, all in one place. Your feeds and
-                articles stay on this computer.
+                {t(
+                  "Follow the sites you read and their new articles come to you, all in one place. Your feeds and articles stay on this computer.",
+                )}
               </p>
 
               <div className="mt-7 grid gap-3 sm:grid-cols-2">
@@ -104,10 +106,10 @@ export function Welcome({
                 >
                   <span className="flex items-center gap-2 text-[13.5px] font-semibold text-foreground">
                     <Plus size={15} className="text-system" />
-                    Add a feed
+                    {t("Add a feed")}
                   </span>
                   <span className="text-[12px] leading-relaxed text-muted-foreground">
-                    Paste a website or feed address. Turbo Reader finds the feed for you.
+                    {t("Paste a website or feed address. Turbo Reader finds the feed for you.")}
                   </span>
                 </button>
                 <button
@@ -122,16 +124,16 @@ export function Welcome({
                     ) : (
                       <FileUp size={15} className="text-system" />
                     )}
-                    Import an OPML file
+                    {t("Import an OPML file")}
                   </span>
                   <span className="text-[12px] leading-relaxed text-muted-foreground">
-                    Bring your subscriptions from another reader. Most can export one.
+                    {t("Bring your subscriptions from another reader. Most can export one.")}
                   </span>
                 </button>
               </div>
 
-              <h2 className="mt-9 text-[13px] font-semibold tracking-tight">Or start with a few</h2>
-              <p className="mt-1 text-[12px] text-muted-foreground">Pick any you like. You can remove them later.</p>
+              <h2 className="mt-9 text-[13px] font-semibold tracking-tight">{t("Or start with a few")}</h2>
+              <p className="mt-1 text-[12px] text-muted-foreground">{t("Pick any you like. You can remove them later.")}</p>
               <div className="mt-3 grid gap-1.5 sm:grid-cols-2">
                 {STARTERS.map((s) => {
                   const on = picked.has(s.url)
@@ -158,7 +160,7 @@ export function Welcome({
                       </span>
                       <span className="min-w-0">
                         <span className="block truncate text-[12.5px] font-medium text-foreground">{s.name}</span>
-                        <span className="block truncate text-[11.5px] text-subtle">{s.topic}</span>
+                        <span className="block truncate text-[11.5px] text-subtle">{t(s.topic)}</span>
                       </span>
                     </button>
                   )
@@ -173,15 +175,15 @@ export function Welcome({
                 >
                   {busy === "starters" && <Loader2 size={13} className="animate-spin" />}
                   {busy === "starters"
-                    ? "Subscribing"
+                    ? t("Subscribing")
                     : picked.size === 0
-                      ? "Choose feeds above"
-                      : `Subscribe to ${picked.size} feed${picked.size === 1 ? "" : "s"}`}
+                      ? t("Choose feeds above")
+                      : tn(picked.size, "Subscribe to {count} feed", "Subscribe to {count} feeds")}
                 </button>
                 {feedCount > 0 && (
                   <span className="animate-rise flex items-center gap-1.5 text-[12px] text-muted-foreground" data-welcome-count>
                     <Check size={13} className="text-system" />
-                    {feedCount} feed{feedCount === 1 ? "" : "s"} added
+                    {tn(feedCount, "{count} feed added", "{count} feeds added")}
                   </span>
                 )}
               </div>
@@ -190,9 +192,9 @@ export function Welcome({
 
           {step === 1 && (
             <>
-              <h1 className="text-[1.6rem] font-semibold leading-tight tracking-tight">Pick a look</h1>
+              <h1 className="text-[1.6rem] font-semibold leading-tight tracking-tight">{t("Pick a look")}</h1>
               <p className="mt-2 max-w-[52ch] text-[13.5px] leading-relaxed text-muted-foreground">
-                Choose how Turbo Reader looks. Fonts, accent colour and more are in Settings.
+                {t("Choose how Turbo Reader looks. Fonts, accent colour and more are in Settings.")}
               </p>
               <ThemePicker size="lg" className="mt-7 gap-3" />
             </>
@@ -200,17 +202,19 @@ export function Welcome({
 
           {step === 2 && (
             <>
-              <h1 className="text-[1.6rem] font-semibold leading-tight tracking-tight">How it runs</h1>
+              <h1 className="text-[1.6rem] font-semibold leading-tight tracking-tight">{t("How it runs")}</h1>
               <p className="mt-2 max-w-[52ch] text-[13.5px] leading-relaxed text-muted-foreground">
-                All off to start, so it stays light. Change these any time in Settings.
+                {t("All off to start, so it stays light. Change these any time in Settings.")}
               </p>
               <div className="mt-7 max-w-[520px]">
                 <BackgroundPrefs withAgents />
               </div>
               <p className="mt-9 flex items-center gap-2 text-[11.5px] text-subtle">
                 <Keyboard size={13} />
-                Press <kbd className="font-mono text-foreground">?</kbd> any time for keyboard shortcuts, or{" "}
-                <kbd className="font-mono text-foreground">n</kbd> to add a feed.
+                {tx("Press {help} any time for keyboard shortcuts, or {add} to add a feed.", {
+                  help: <kbd className="font-mono text-foreground">?</kbd>,
+                  add: <kbd className="font-mono text-foreground">n</kbd>,
+                })}
               </p>
             </>
           )}
@@ -230,14 +234,14 @@ export function Welcome({
               className="row flex h-9 items-center gap-1.5 px-3 text-[12.5px] text-muted-foreground hover:bg-secondary hover:text-foreground"
             >
               <ArrowLeft size={14} />
-              Back
+              {t("Back")}
             </button>
           ) : (
             <span />
           )}
           <div className="flex items-center gap-3">
             {last && feedCount === 0 && (
-              <span className="text-[11.5px] text-subtle">Add a feed in step 1 to start reading.</span>
+              <span className="text-[11.5px] text-subtle">{t("Add a feed in step 1 to start reading.")}</span>
             )}
             <button
               type="button"
@@ -245,7 +249,7 @@ export function Welcome({
               onClick={() => (last ? onDone() : setStep((s) => s + 1))}
               className="row flex h-9 items-center gap-1.5 border border-system bg-elevated px-4 text-[12.5px] font-medium text-foreground transition-colors duration-150 hover:bg-secondary disabled:cursor-default disabled:border-border disabled:opacity-50"
             >
-              {last ? "Start reading" : step === 0 && feedCount === 0 ? "Skip for now" : "Next"}
+              {last ? t("Start reading") : step === 0 && feedCount === 0 ? t("Skip for now") : t("Next")}
               {!last && <ArrowRight size={14} />}
             </button>
           </div>

@@ -6,6 +6,7 @@ import type { Group, Scope, Source } from "@/lib/api"
 import { cn, hostOf } from "@/lib/utils"
 import { FeedIcon } from "@/components/FeedIcon"
 import { titled, useBindings } from "@/lib/keymap"
+import { t, tx } from "@/lib/i18n"
 
 type Props = {
   atHome: boolean
@@ -115,8 +116,8 @@ function Retryable({
         type="button"
         onClick={onRetry}
         disabled={retrying}
-        title={`Retry ${name}: ${error}`}
-        aria-label={`Retry ${name}`}
+        title={t("Retry {name}: {error}", { name, error })}
+        aria-label={t("Retry {name}", { name })}
         className={cn(
           "row absolute right-1.5 top-1/2 grid h-6 w-6 -translate-y-1/2 place-items-center bg-secondary text-muted-foreground",
           "transition-opacity duration-150 hover:bg-elevated hover:text-foreground focus-visible:opacity-100",
@@ -169,7 +170,7 @@ export function Sidebar(props: Props) {
           <Row
             active={atHome}
             icon={<HomeIcon size={14} />}
-            label="Home"
+            label={t("Home")}
             title={titled("What happened since you last looked", "home")}
             onClick={onHome}
           />
@@ -177,7 +178,7 @@ export function Sidebar(props: Props) {
         <Row
           active={!atHome && scope === "all" && !unreadOnly}
           icon={<Inbox size={14} />}
-          label="All articles"
+          label={t("All articles")}
           // No count here: it was the unread total, the same number Unread
           // shows directly below.
           onClick={() => onSelect("all", null)}
@@ -185,25 +186,25 @@ export function Sidebar(props: Props) {
         <Row
           active={!atHome && scope === "all" && unreadOnly}
           icon={<CircleDot size={14} />}
-          label="Unread"
+          label={t("Unread")}
           count={totalUnread}
           onClick={() => onSelect("all", -1)}
         />
         <Row
           active={!atHome && scope === "starred"}
           icon={<Star size={14} />}
-          label="Starred"
+          label={t("Starred")}
           onClick={() => onSelect("starred", null)}
         />
       </nav>
 
       <div className="flex items-center justify-between px-3 pb-1 pt-1">
-        <span className="text-[11px] font-medium uppercase tracking-wider text-subtle">Feeds</span>
+        <span className="text-[11px] font-medium uppercase tracking-wider text-subtle">{t("Feeds")}</span>
         <div className="flex items-center gap-0.5">
           <button
             type="button"
             onClick={onNewGroup}
-            title="New folder"
+            title={t("New folder")}
             className="row grid h-6 w-6 place-items-center text-subtle hover:bg-secondary hover:text-foreground"
           >
             <FolderPlus size={13} />
@@ -305,8 +306,10 @@ export function Sidebar(props: Props) {
 
         {sources.length === 0 && (
           <p className="px-3 py-6 text-[12px] leading-relaxed text-subtle">
-            No feeds yet. Add one with <span className="text-foreground">+</span>, or start from the
-            welcome page. Right-click a feed later to rename, move or delete it.
+            {tx(
+              "No feeds yet. Add one with {plus}, or start from the welcome page. Right-click a feed later to rename, move or delete it.",
+              { plus: <span className="text-foreground">+</span> },
+            )}
           </p>
         )}
       </div>

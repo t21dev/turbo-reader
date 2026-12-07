@@ -5,6 +5,7 @@ import { ArrowUpCircle, PanelLeftClose, PanelLeftOpen, RefreshCw } from "lucide-
 import { isMac } from "@/lib/platform"
 import { cn } from "@/lib/utils"
 import { titled, useBindings } from "@/lib/keymap"
+import { t, tx } from "@/lib/i18n"
 
 const appWindow = getCurrentWindow()
 
@@ -120,8 +121,8 @@ export function TitleBar({
         <button
           type="button"
           onClick={onToggleSidebar}
-          title={titled(sidebarOpen ? "Hide sidebar" : "Show sidebar", "sidebar")}
-          aria-label="Toggle sidebar"
+          title={sidebarOpen ? titled("Hide sidebar", "sidebar") : titled("Show sidebar", "sidebar")}
+          aria-label={t("Toggle sidebar")}
           className="row grid h-7 w-7 place-items-center text-muted-foreground hover:bg-secondary hover:text-foreground"
         >
           {sidebarOpen ? <PanelLeftClose size={14} /> : <PanelLeftOpen size={14} />}
@@ -143,13 +144,13 @@ export function TitleBar({
               onClick={onRefresh}
               disabled={busy}
               title={titled("Refresh all feeds", "refresh")}
-              aria-label="Refresh all feeds"
+              aria-label={t("Refresh all feeds")}
               className="row pointer-events-auto grid h-7 w-7 place-items-center text-muted-foreground hover:bg-secondary hover:text-foreground disabled:opacity-60"
             >
               <RefreshCw size={13} className={busy ? "animate-spin" : undefined} />
             </button>
           )}
-          {busy && <span className="text-[11px] font-medium text-subtle">Refreshing</span>}
+          {busy && <span className="text-[11px] font-medium text-subtle">{t("Refreshing")}</span>}
           {update && (
             <button
               type="button"
@@ -158,13 +159,13 @@ export function TitleBar({
               onClick={() => void openUrl(update.url)}
               title={
                 update.upgrade
-                  ? `Turbo Reader ${update.latest} is out. Update with: ${update.upgrade}`
-                  : `Turbo Reader ${update.latest} is out. Open the release page.`
+                  ? t("Turbo Reader {version} is out. Update with: {command}", { version: update.latest, command: update.upgrade })
+                  : t("Turbo Reader {version} is out. Open the release page.", { version: update.latest })
               }
               className="pointer-events-auto ml-1 flex h-6 items-center gap-1.5 rounded-full border border-system/40 px-2.5 text-[11px] font-medium text-system transition-colors duration-150 hover:bg-system/10"
             >
               <ArrowUpCircle size={12} />
-              Update to <span className="tabular">{update.latest}</span>
+              {tx("Update to {version}", { version: <span className="tabular">{update.latest}</span> })}
             </button>
           )}
         </div>
@@ -178,13 +179,13 @@ export function TitleBar({
 
         {!isMac && (
           <div className="flex h-full items-center border-l border-border/70">
-            <WindowButton label="Minimize" onClick={() => void appWindow.minimize()}>
+            <WindowButton label={t("Minimize")} onClick={() => void appWindow.minimize()}>
               <svg width="10" height="10" viewBox="0 0 10 10" aria-hidden>
                 <path d="M1 5.5h8" stroke="currentColor" strokeWidth="1" />
               </svg>
             </WindowButton>
             <WindowButton
-              label={isMaximized ? "Restore" : "Maximize"}
+              label={isMaximized ? t("Restore") : t("Maximize")}
               onClick={() => void appWindow.toggleMaximize()}
             >
               {isMaximized ? (
@@ -201,7 +202,7 @@ export function TitleBar({
                 </svg>
               )}
             </WindowButton>
-            <WindowButton label="Close" onClick={() => void appWindow.close()} danger>
+            <WindowButton label={t("Close")} onClick={() => void appWindow.close()} danger>
               <svg width="10" height="10" viewBox="0 0 10 10" aria-hidden>
                 <path d="M1.5 1.5l7 7M8.5 1.5l-7 7" stroke="currentColor" strokeWidth="1" />
               </svg>

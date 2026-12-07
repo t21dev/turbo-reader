@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from "react"
 import { isMac } from "@/lib/platform"
+import { m, t } from "@/lib/i18n"
 
 /**
  * Keyboard shortcuts the reader can change. Issue #9.
@@ -47,6 +48,13 @@ export type ActionId =
 
 export type Where = "Everywhere" | "Article lists" | "Article open"
 
+/** Where an action works, as shown; render with `t(WHERE_LABELS[where])`. */
+export const WHERE_LABELS: Record<Where, string> = {
+  Everywhere: m("Everywhere"),
+  "Article lists": m("Article lists"),
+  "Article open": m("Article open"),
+}
+
 export type Action = {
   id: ActionId
   group: string
@@ -58,43 +66,43 @@ export type Action = {
 }
 
 export const ACTIONS: Action[] = [
-  { id: "next", group: "Moving around", label: "Next article", detail: "Opens the article below the one open now.", where: "Article lists", defaults: ["j", "ArrowDown"] },
-  { id: "prev", group: "Moving around", label: "Previous article", detail: "Opens the article above the one open now.", where: "Article lists", defaults: ["k", "ArrowUp"] },
-  { id: "scrollDown", group: "Moving around", label: "Scroll the article down", detail: "Scrolls the open article a few lines. Free ↓ from Next article to use it here.", where: "Article open", defaults: [] },
-  { id: "scrollUp", group: "Moving around", label: "Scroll the article up", detail: "Scrolls the open article back a few lines. Free ↑ from Previous article to use it here.", where: "Article open", defaults: [] },
-  { id: "pageDown", group: "Moving around", label: "Scroll the list down", detail: "Scrolls the article list or cards a screen at a time without opening anything. In reading mode it scrolls the article.", where: "Article lists", defaults: ["PageDown", "Space"] },
-  { id: "pageUp", group: "Moving around", label: "Scroll the list up", detail: "Scrolls the article list or cards back a screen at a time. In reading mode it scrolls the article.", where: "Article lists", defaults: ["PageUp", "Shift+Space"] },
-  { id: "nextFeed", group: "Moving around", label: "Next unread feed", detail: "Opens the next feed in the sidebar that has unread articles. With a folder open, the next folder.", where: "Everywhere", defaults: ["Shift+j"] },
-  { id: "prevFeed", group: "Moving around", label: "Previous unread feed", detail: "Opens the previous feed in the sidebar that has unread articles. With a folder open, the previous folder.", where: "Everywhere", defaults: ["Shift+k"] },
-  { id: "back", group: "Moving around", label: "Back", detail: "Goes back to the last place you were, as in a browser.", where: "Everywhere", defaults: [isMac ? "Mod+[" : "Alt+ArrowLeft"] },
-  { id: "forward", group: "Moving around", label: "Forward", detail: "Goes forward again after Back.", where: "Everywhere", defaults: [isMac ? "Mod+]" : "Alt+ArrowRight"] },
-  { id: "sidebar", group: "Moving around", label: "Show or hide the sidebar", detail: "Folds the feed list away, or brings it back.", where: "Everywhere", defaults: ["Mod+b"] },
-  { id: "view", group: "Moving around", label: "Switch between cards and list", detail: "Changes how article lists are laid out.", where: "Article lists", defaults: ["v"] },
-  { id: "home", group: "Moving around", label: "Home", detail: "Goes to the home page, or back from it.", where: "Everywhere", defaults: ["g"] },
-  { id: "palette", group: "Moving around", label: "Search feeds and articles", detail: "Opens search over feeds, articles and settings.", where: "Everywhere", defaults: ["Mod+k"] },
-  { id: "star", group: "The article", label: "Star or unstar", detail: "Stars the open article, or takes the star away.", where: "Article open", defaults: ["s"] },
-  { id: "read", group: "The article", label: "Mark read or unread", detail: "Marks the open article read, or unread again.", where: "Article open", defaults: ["m"] },
-  { id: "hide", group: "The article", label: "Hide this article", detail: "Hides the open article from every list, after asking.", where: "Article open", defaults: ["h"] },
-  { id: "open", group: "The article", label: "Open in the browser", detail: "Opens the article's own page in your browser.", where: "Article open", defaults: ["o"] },
-  { id: "readingMode", group: "The article", label: "Reading mode", detail: "Shows the article alone, with the sidebar and list out of the way.", where: "Article open", defaults: ["z"] },
-  { id: "full", group: "The article", label: "Load the full article", detail: "Fetches the whole article from its page when the feed sends only part.", where: "Article open", defaults: ["f"] },
-  { id: "refresh", group: "The list", label: "Refresh every feed", detail: "Checks every feed for new articles now.", where: "Everywhere", defaults: ["r"] },
-  { id: "markAll", group: "The list", label: "Mark all as read", detail: "Marks every article in the list read, after asking.", where: "Article lists", defaults: ["a"] },
-  { id: "unread", group: "The list", label: "Unread only", detail: "Shows only unread articles, or all of them again.", where: "Article lists", defaults: ["u"] },
-  { id: "dupes", group: "The list", label: "Hide duplicates", detail: "Hides the same story from other feeds, or shows it again.", where: "Article lists", defaults: ["d"] },
-  { id: "sort", group: "The list", label: "Newest or oldest first", detail: "Turns the list's order around.", where: "Article lists", defaults: ["t"] },
-  { id: "search", group: "The list", label: "Search this list", detail: "Puts the cursor in the list's search box.", where: "Article lists", defaults: ["/", "Mod+f"] },
-  { id: "addFeed", group: "The list", label: "Add a feed", detail: "Opens Add a feed.", where: "Everywhere", defaults: ["n"] },
-  { id: "settings", group: "The window", label: "Settings", detail: "Opens Settings.", where: "Everywhere", defaults: [","] },
-  { id: "help", group: "The window", label: "Keyboard shortcuts", detail: "Shows the list of shortcuts.", where: "Everywhere", defaults: ["?"] },
+  { id: "next", group: m("Moving around"), label: m("Next article"), detail: m("Opens the article below the one open now."), where: "Article lists", defaults: ["j", "ArrowDown"] },
+  { id: "prev", group: m("Moving around"), label: m("Previous article"), detail: m("Opens the article above the one open now."), where: "Article lists", defaults: ["k", "ArrowUp"] },
+  { id: "scrollDown", group: m("Moving around"), label: m("Scroll the article down"), detail: m("Scrolls the open article a few lines. Free ↓ from Next article to use it here."), where: "Article open", defaults: [] },
+  { id: "scrollUp", group: m("Moving around"), label: m("Scroll the article up"), detail: m("Scrolls the open article back a few lines. Free ↑ from Previous article to use it here."), where: "Article open", defaults: [] },
+  { id: "pageDown", group: m("Moving around"), label: m("Scroll the list down"), detail: m("Scrolls the article list or cards a screen at a time without opening anything. In reading mode it scrolls the article."), where: "Article lists", defaults: ["PageDown", "Space"] },
+  { id: "pageUp", group: m("Moving around"), label: m("Scroll the list up"), detail: m("Scrolls the article list or cards back a screen at a time. In reading mode it scrolls the article."), where: "Article lists", defaults: ["PageUp", "Shift+Space"] },
+  { id: "nextFeed", group: m("Moving around"), label: m("Next unread feed"), detail: m("Opens the next feed in the sidebar that has unread articles. With a folder open, the next folder."), where: "Everywhere", defaults: ["Shift+j"] },
+  { id: "prevFeed", group: m("Moving around"), label: m("Previous unread feed"), detail: m("Opens the previous feed in the sidebar that has unread articles. With a folder open, the previous folder."), where: "Everywhere", defaults: ["Shift+k"] },
+  { id: "back", group: m("Moving around"), label: m("Back"), detail: m("Goes back to the last place you were, as in a browser."), where: "Everywhere", defaults: [isMac ? "Mod+[" : "Alt+ArrowLeft"] },
+  { id: "forward", group: m("Moving around"), label: m("Forward"), detail: m("Goes forward again after Back."), where: "Everywhere", defaults: [isMac ? "Mod+]" : "Alt+ArrowRight"] },
+  { id: "sidebar", group: m("Moving around"), label: m("Show or hide the sidebar"), detail: m("Folds the feed list away, or brings it back."), where: "Everywhere", defaults: ["Mod+b"] },
+  { id: "view", group: m("Moving around"), label: m("Switch between cards and list"), detail: m("Changes how article lists are laid out."), where: "Article lists", defaults: ["v"] },
+  { id: "home", group: m("Moving around"), label: m("Home"), detail: m("Goes to the home page, or back from it."), where: "Everywhere", defaults: ["g"] },
+  { id: "palette", group: m("Moving around"), label: m("Search feeds and articles"), detail: m("Opens search over feeds, articles and settings."), where: "Everywhere", defaults: ["Mod+k"] },
+  { id: "star", group: m("The article"), label: m("Star or unstar"), detail: m("Stars the open article, or takes the star away."), where: "Article open", defaults: ["s"] },
+  { id: "read", group: m("The article"), label: m("Mark read or unread"), detail: m("Marks the open article read, or unread again."), where: "Article open", defaults: ["m"] },
+  { id: "hide", group: m("The article"), label: m("Hide this article"), detail: m("Hides the open article from every list, after asking."), where: "Article open", defaults: ["h"] },
+  { id: "open", group: m("The article"), label: m("Open in the browser"), detail: m("Opens the article's own page in your browser."), where: "Article open", defaults: ["o"] },
+  { id: "readingMode", group: m("The article"), label: m("Reading mode"), detail: m("Shows the article alone, with the sidebar and list out of the way."), where: "Article open", defaults: ["z"] },
+  { id: "full", group: m("The article"), label: m("Load the full article"), detail: m("Fetches the whole article from its page when the feed sends only part."), where: "Article open", defaults: ["f"] },
+  { id: "refresh", group: m("The list"), label: m("Refresh every feed"), detail: m("Checks every feed for new articles now."), where: "Everywhere", defaults: ["r"] },
+  { id: "markAll", group: m("The list"), label: m("Mark all as read"), detail: m("Marks every article in the list read, after asking."), where: "Article lists", defaults: ["a"] },
+  { id: "unread", group: m("The list"), label: m("Unread only"), detail: m("Shows only unread articles, or all of them again."), where: "Article lists", defaults: ["u"] },
+  { id: "dupes", group: m("The list"), label: m("Hide duplicates"), detail: m("Hides the same story from other feeds, or shows it again."), where: "Article lists", defaults: ["d"] },
+  { id: "sort", group: m("The list"), label: m("Newest or oldest first"), detail: m("Turns the list's order around."), where: "Article lists", defaults: ["t"] },
+  { id: "search", group: m("The list"), label: m("Search this list"), detail: m("Puts the cursor in the list's search box."), where: "Article lists", defaults: ["/", "Mod+f"] },
+  { id: "addFeed", group: m("The list"), label: m("Add a feed"), detail: m("Opens Add a feed."), where: "Everywhere", defaults: ["n"] },
+  { id: "settings", group: m("The window"), label: m("Settings"), detail: m("Opens Settings."), where: "Everywhere", defaults: [","] },
+  { id: "help", group: m("The window"), label: m("Keyboard shortcuts"), detail: m("Shows the list of shortcuts."), where: "Everywhere", defaults: ["?"] },
 ]
 
 /** Keys that stay as they are: shown in the list, never rebound. */
 export const FIXED: { group: string; label: string; keys: string; where: Where }[] = [
-  { group: "Moving around", label: "Back to the list, close", keys: "Escape", where: "Everywhere" },
-  { group: "Moving around", label: "Full screen", keys: isMac ? "Ctrl+Mod+f" : "F11", where: "Everywhere" },
-  { group: "The window", label: "Interface size", keys: "Mod+= Mod+-", where: "Everywhere" },
-  { group: "The window", label: "Reset the interface size", keys: "Mod+0", where: "Everywhere" },
+  { group: m("Moving around"), label: m("Back to the list, close"), keys: "Escape", where: "Everywhere" },
+  { group: m("Moving around"), label: m("Full screen"), keys: isMac ? "Ctrl+Mod+f" : "F11", where: "Everywhere" },
+  { group: m("The window"), label: m("Interface size"), keys: "Mod+= Mod+-", where: "Everywhere" },
+  { group: m("The window"), label: m("Reset the interface size"), keys: "Mod+0", where: "Everywhere" },
 ]
 
 /** Combos that belong to the window and the fixed keys above. */
@@ -293,9 +301,10 @@ export function hintFor(id: ActionId): string {
   return first ? keyHint(first) : ""
 }
 
-/** A tooltip with the action's key in brackets: "Refresh all feeds (r)".
+/** A tooltip with the action's key in brackets: "Refresh all feeds (r)",
+    the label translated.
     Components that show one call useBindings() so it follows a change. */
 export function titled(label: string, id: ActionId): string {
   const h = hintFor(id)
-  return h ? `${label} (${h})` : label
+  return h ? `${t(label)} (${h})` : t(label)
 }
