@@ -7,6 +7,27 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.38.0] - 2026-12-07
+
+### Added
+- Turbo Reader in 12 languages: English, العربية, বাংলা, Deutsch, Español,
+  Français, हिन्दी, 日本語, Português (Brasil), اردو, 简体中文 and 繁體中文.
+  Settings > Appearance > Language picks one; System, the default, follows
+  the computer's language. Menus, settings, messages, the tray menu and
+  notifications are translated; articles stay as they were written. The
+  translations are drafts and welcome a native speaker's review: see
+  [docs/translating.md](docs/translating.md).
+- Two more density levels: Spacious (taller rows, bigger thumbnails, three
+  lines of snippet) and Dense (one line per article, no thumbnails), beside
+  Comfortable and Compact.
+
+### Changed
+- Settings > Appearance is redesigned. Themes are picked from small previews
+  drawn in each theme's own colours, accents are a row of dots, density is
+  one control with a line on what each level does, and interface size,
+  animations and language are single rows. The welcome screen uses the same
+  theme previews.
+
 ## [0.37.0] - 2026-12-07
 
 ### Added
