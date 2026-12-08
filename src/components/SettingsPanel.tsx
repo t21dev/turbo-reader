@@ -265,7 +265,7 @@ function LanguagePicker() {
           aria-expanded={open}
           aria-labelledby="appearance-language"
           className={cn(
-            "row flex h-8 w-[200px] shrink-0 items-center justify-between gap-2 border border-border bg-background px-2.5 text-[12.5px] text-foreground",
+            "row flex h-8 w-40 shrink-0 sm:w-[200px] items-center justify-between gap-2 border border-border bg-background px-2.5 text-[12.5px] text-foreground",
             "focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring/50",
             open ? "bg-secondary" : "hover:bg-secondary",
           )}
@@ -674,6 +674,18 @@ export function SettingsPanel({
             className="min-h-0 flex-1 overflow-y-auto px-6 py-5"
           >
         <Section hidden={tab !== "appearance"}>
+          {/* First, so someone who can't read the current language finds it
+              without hunting. */}
+          <div className="border-b border-border pb-4">
+            <Row
+              id="appearance-language"
+              title={t("Language")}
+              detail={t("Menus, buttons and messages. Articles stay as they were written.")}
+            >
+              <LanguagePicker />
+            </Row>
+          </div>
+
           <Field label={t("Theme")}>
             <ThemePicker className="sm:grid-cols-4" />
           </Field>
@@ -767,14 +779,6 @@ export function SettingsPanel({
                 labelledBy="appearance-motion"
                 onToggle={() => theme.set("animations", !theme.animations)}
               />
-            </Row>
-
-            <Row
-              id="appearance-language"
-              title={t("Language")}
-              detail={t("Menus, buttons and messages. Articles stay as they were written.")}
-            >
-              <LanguagePicker />
             </Row>
           </div>
         </Section>

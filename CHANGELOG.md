@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+- Settings > Appearance > Language is now the first row of the tab, so it's easy to find even in a
+  language you can't read.
+
+### Fixed
+- The language list in Settings was cut off by the settings window. Dropdowns now float above
+  everything, open upward when there is more room there, and stay inside the window at any size.
+
 ## [0.38.0] - 2026-12-07
 
 ### Added

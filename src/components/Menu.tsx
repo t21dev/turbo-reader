@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react"
+import { createPortal } from "react-dom"
 import { Check, ChevronRight } from "lucide-react"
 import { motionOff } from "@/lib/presence"
 import { cn } from "@/lib/utils"
@@ -6,6 +7,9 @@ import { cn } from "@/lib/utils"
 /** The menu's exit is shorter than a panel's; a dropdown that lingers feels
     unresponsive, because the next click is usually already on its way. */
 const MENU_EXIT_MS = 110
+/** Space between the trigger and the panel, and between the panel and the window's edge. */
+const GAP = 6
+const EDGE = 8
 
 /** A dropdown anchored to its trigger. Scales up from the trigger on open and
     back down on close, and flips to the other side when it would run off the
@@ -27,8 +31,14 @@ export function Menu({
 }) {
   const [open, setOpen] = useState(false)
   const [closing, setClosing] = useState(false)
-  const [up, setUp] = useState(false)
-  const [maxHeight, setMaxHeight] = useState<number | null>(null)
+  const [pos, setPos] = useState<{
+    left: number
+    width: number
+    up: boolean
+    top?: number
+    bottom?: number
+    maxHeight: number
+  } | null>(null)
   const host = useRef<HTMLDivElement>(null)
   const panel = useRef<HTMLDivElement>(null)
   const timer = useRef<number | null>(null)
@@ -71,8 +81,10 @@ export function Menu({
 
   useEffect(() => {
     if (!open || closing) return
+    const inside = (target: EventTarget | null) =>
+      !!target && (host.current?.contains(target as Node) || panel.current?.contains(target as Node))
     const onDown = (ev: MouseEvent) => {
-      if (!host.current?.contains(ev.target as Node)) close()
+      if (!inside(ev.target)) close()
     }
     const onKey = (ev: KeyboardEvent) => {
       if (ev.key === "Escape") {
@@ -80,51 +92,89 @@ export function Menu({
         close()
       }
     }
+    // The panel floats over the page, so when what's under it scrolls, the
+    // trigger moves away from it. Close, as a native dropdown does. Scrolling
+    // inside the panel itself is fine.
+    const onScroll = (ev: Event) => {
+      if (!inside(ev.target)) close()
+    }
     window.addEventListener("mousedown", onDown)
     window.addEventListener("keydown", onKey, true)
+    window.addEventListener("scroll", onScroll, true)
     return () => {
       window.removeEventListener("mousedown", onDown)
       window.removeEventListener("keydown", onKey, true)
+      window.removeEventListener("scroll", onScroll, true)
     }
   }, [open, closing, close])
 
-  // Flip above the trigger when there is no room below, and never grow past
-  // the window on the side it opens to: a long menu, or one whose group was
-  // expanded, scrolls inside itself instead of running off the edge.
+  // The panel lives on <body> with fixed coordinates, so no scrolling or
+  // clipped container (Settings, a dialog) can cut it off. It opens below
+  // the trigger, or above it when the menu fits better there, never grows
+  // past the window on that side (a long menu scrolls inside itself), and
+  // stays inside the window's left and right edges on narrow windows.
   useLayoutEffect(() => {
     if (!open || closing || !host.current) return
     const place = () => {
       if (!host.current) return
       const r = host.current.getBoundingClientRect()
-      const below = window.innerHeight - r.bottom
-      const flip = below < 260 && r.top > 260
-      setUp(flip)
-      setMaxHeight(Math.max(120, (flip ? r.top : below) - 14))
+      const vw = window.innerWidth
+      const vh = window.innerHeight
+      const w = Math.min(width, vw - EDGE * 2)
+      const natural = panel.current?.scrollHeight ?? 260
+      const below = vh - r.bottom - GAP - EDGE
+      const above = r.top - GAP - EDGE
+      const up = below < natural && above > below
+      const left =
+        align === "end"
+          ? Math.min(Math.max(EDGE, r.right - w), vw - w - EDGE)
+          : Math.max(EDGE, Math.min(r.left, vw - w - EDGE))
+      setPos({
+        left,
+        width: w,
+        up,
+        top: up ? undefined : r.bottom + GAP,
+        bottom: up ? vh - r.top + GAP : undefined,
+        maxHeight: Math.max(120, up ? above : below),
+      })
     }
     place()
     window.addEventListener("resize", place)
     return () => window.removeEventListener("resize", place)
-  }, [open, closing])
+  }, [open, closing, width, align])
+
+  useEffect(() => {
+    if (!open) setPos(null)
+  }, [open])
 
   return (
     <div ref={host} className="relative">
       {trigger({ open, toggle })}
-      {open && (
-        <div
-          ref={panel}
-          role={role}
-          aria-label={label}
-          style={{ width, maxHeight: maxHeight ?? undefined }}
-          className={cn(
-            "absolute z-50 overflow-y-auto overflow-x-hidden overscroll-contain rounded-xl border border-border bg-popover p-1 shadow-float",
-            align === "end" ? "right-0" : "left-0",
-            up ? "bottom-full mb-1.5 origin-bottom" : "top-full mt-1.5 origin-top",
-            closing ? "animate-menu-out" : "animate-menu",
-          )}
-        >
-          {typeof children === "function" ? children(close) : children}
-        </div>
-      )}
+      {open &&
+        createPortal(
+          <div
+            ref={panel}
+            role={role}
+            aria-label={label}
+            style={{
+              left: pos?.left ?? 0,
+              top: pos?.top,
+              bottom: pos?.bottom,
+              width: pos?.width ?? width,
+              maxHeight: pos?.maxHeight,
+              // Measured before it shows, so it never paints in the wrong spot.
+              visibility: pos ? "visible" : "hidden",
+            }}
+            className={cn(
+              "fixed z-70 overflow-y-auto overflow-x-hidden overscroll-contain rounded-xl border border-border bg-popover p-1 shadow-float",
+              pos?.up ? "origin-bottom" : "origin-top",
+              closing ? "animate-menu-out" : "animate-menu",
+            )}
+          >
+            {typeof children === "function" ? children(close) : children}
+          </div>,
+          document.body,
+        )}
     </div>
   )
 }

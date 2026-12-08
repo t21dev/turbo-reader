@@ -67,3 +67,44 @@ test("O2 a dropdown with an expanded group stays inside the window", shot("O2", 
   assert.ok(box.top >= 0 && box.bottom <= box.h + 1, `menu ${box.top}..${box.bottom} fits a ${box.h}px window`)
   await ctx.s.press("Escape")
 }))
+
+// A dropdown inside Settings used to be cut off by the settings body, which
+// scrolls. It floats above the page now, at any window size: 880x560 is the
+// smallest window, and 700 wide is about that window at the Larger interface size.
+test("O3 the language dropdown in Settings is never cut off", shot("O3", async () => {
+  for (const [width, height] of [[1100, 600], [880, 560], [700, 500]]) {
+    await ctx.s.cmd("POST", "/window/rect", { width, height })
+    await sleep(300)
+    await ctx.settings("Appearance")
+    const trigger = await ctx.s.waitFor(
+      () => ctx.s.exec(`return document.querySelector('[aria-labelledby=appearance-language][aria-haspopup]')`),
+      "the language picker",
+    )
+    await ctx.s.exec(`arguments[0].click()`, trigger)
+    await sleep(350)
+    const report = await ctx.s.exec(
+      `const m = document.querySelector('[role="menu"]'); if (!m) return null
+       const r = m.getBoundingClientRect()
+       const items = [...m.querySelectorAll('[role=menuitemcheckbox]')]
+       // Each item, scrolled into view inside the menu, is the thing at its
+       // own centre: nothing clips or covers it.
+       const hidden = items.filter((b) => {
+         b.scrollIntoView({ block: 'nearest' })
+         const q = b.getBoundingClientRect()
+         const at = document.elementFromPoint(q.left + q.width / 2, q.top + q.height / 2)
+         return !(at && b.contains(at))
+       }).map((b) => b.textContent.trim())
+       return { left: r.left, right: r.right, top: r.top, bottom: r.bottom, w: innerWidth, h: innerHeight, count: items.length, hidden }`,
+    )
+    assert.ok(report, `the menu opens at ${width}x${height}`)
+    assert.equal(report.count, 13, "System, English and 11 more")
+    assert.deepEqual(report.hidden, [], `every language can be seen and clicked at ${width}x${height}`)
+    assert.ok(report.left >= 0 && report.right <= report.w + 1, `inside the window's width at ${width}x${height}`)
+    assert.ok(report.top >= 0 && report.bottom <= report.h + 1, `inside the window's height at ${width}x${height}`)
+    await ctx.shot(`menu-overflow-O3-${width}x${height}`)
+    await ctx.s.press("Escape")
+    await sleep(200)
+    await ctx.closeSettings()
+  }
+  await ctx.s.cmd("POST", "/window/rect", { width: 1100, height: 600 })
+}))
