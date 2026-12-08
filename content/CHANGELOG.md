@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.38.1] - 2026-12-08
+
+### Changed
+- Settings > Appearance > Language is now the first row of the tab, so it's easy to find even in a
+  language you can't read.
+
+### Fixed
+- The language list in Settings was cut off by the settings window. Dropdowns now float above
+  everything, open upward when there is more room there, and stay inside the window at any size.
+
 ## [0.38.0] - 2026-12-07
 
 ### Added
@@ -657,7 +667,9 @@ First public release.
   to reason about, which is a failure mode browser engines do not let a page
   recover from.
 
-[Unreleased]: https://github.com/t21dev/turbo-reader/compare/v0.37.0...HEAD
+[Unreleased]: https://github.com/t21dev/turbo-reader/compare/v0.38.1...HEAD
+[0.38.1]: https://github.com/t21dev/turbo-reader/compare/v0.38.0...v0.38.1
+[0.38.0]: https://github.com/t21dev/turbo-reader/compare/v0.37.0...v0.38.0
 [0.37.0]: https://github.com/t21dev/turbo-reader/compare/v0.36.0...v0.37.0
 [0.36.0]: https://github.com/t21dev/turbo-reader/compare/v0.35.0...v0.36.0
 [0.35.0]: https://github.com/t21dev/turbo-reader/compare/v0.34.0...v0.35.0
