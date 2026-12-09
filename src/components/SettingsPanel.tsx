@@ -959,6 +959,22 @@ export function SettingsPanel({
             />
           </Field>
 
+          <Field label={t("Read feeds")}>
+            <Segmented
+              value={prefs.hideReadFeeds ? "hide" : "show"}
+              onChange={(v) => onPrefs({ ...prefs, hideReadFeeds: v === "hide" })}
+              options={[
+                { value: "show", label: t("Show") },
+                { value: "hide", label: t("Hide") },
+              ]}
+            />
+            <p className="mt-1.5 text-[11px] leading-relaxed text-subtle">
+              {prefs.hideReadFeeds
+                ? t("The sidebar lists only feeds with unread articles. A feed comes back when new articles arrive. Feeds that failed to update stay.")
+                : t("The sidebar lists every feed, read or not.")}
+            </p>
+          </Field>
+
           <Field label={t("After Mark all as read")}>
             <Segmented
               value={prefs.afterMarkAll}

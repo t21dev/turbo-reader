@@ -28,6 +28,8 @@ type Props = {
   onRetry: (id: number) => void
   /** Feeds being retried right now. */
   retrying: ReadonlySet<number>
+  /** Leave out feeds with nothing unread, and folders of them. Issue #17. */
+  hideReadFeeds: boolean
 }
 
 /** A rail row. Colour-only feedback, so rows never move on hover. */
@@ -148,7 +150,19 @@ export function Sidebar(props: Props) {
     onNewGroup,
     onRetry,
     retrying,
+    hideReadFeeds,
   } = props
+
+  /** Whether a feed has a row. With read feeds hidden, a feed still shows
+      while it has unread articles, while it is the one open (so marking it
+      read does not pull it from under you), when it failed to update (so the
+      error is seen) and when it is pinned. */
+  const shown = (s: Source) =>
+    !hideReadFeeds ||
+    s.unread > 0 ||
+    s.lastError !== null ||
+    s.pinned ||
+    (!atHome && scope === "source" && scopeId === s.id)
 
   const grouped = useMemo(() => {
     const byGroup = new Map<number | null, Source[]>()
@@ -229,12 +243,17 @@ export function Sidebar(props: Props) {
         }}
       >
         {groups.map((g) => {
-          const feeds = grouped.get(g.id) ?? []
-          const unread = feeds.reduce((n, s) => n + s.unread, 0)
+          const all = grouped.get(g.id) ?? []
+          const unread = all.reduce((n, s) => n + s.unread, 0)
+          const feeds = all.filter(shown)
+          // A folder of read feeds goes too, unless it is the one open. An
+          // empty folder stays: it was made on purpose, to be filled.
+          const active = !atHome && scope === "group" && scopeId === g.id
+          if (hideReadFeeds && all.length > 0 && feeds.length === 0 && !active) return null
           return (
             <div key={g.id}>
               <Row
-                active={!atHome && scope === "group" && scopeId === g.id}
+                active={active}
                 icon={
                   <ChevronRight
                     size={13}
@@ -283,7 +302,7 @@ export function Sidebar(props: Props) {
           )
         })}
 
-        {(grouped.get(null) ?? []).map((s) => (
+        {(grouped.get(null) ?? []).filter(shown).map((s) => (
           <Retryable
             key={s.id}
             name={s.name}
@@ -303,6 +322,12 @@ export function Sidebar(props: Props) {
             />
           </Retryable>
         ))}
+
+        {hideReadFeeds && sources.length > 0 && !sources.some(shown) && (
+          <p className="px-3 py-6 text-[12px] leading-relaxed text-subtle">
+            {t("All caught up. Feeds with nothing unread are hidden: Settings › Feeds › Read feeds shows them.")}
+          </p>
+        )}
 
         {sources.length === 0 && (
           <p className="px-3 py-6 text-[12px] leading-relaxed text-subtle">

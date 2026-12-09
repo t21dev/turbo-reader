@@ -1060,6 +1060,7 @@ export default function App() {
             onNewGroup={sidebarActions.newGroup}
             onRetry={retrySource}
             retrying={retrying}
+            hideReadFeeds={prefs.hideReadFeeds}
           />
         </div>
 

@@ -66,6 +66,7 @@ export const SETTINGS_INDEX: SettingEntry[] = [
   { label: m("Refresh interval"), place: m("Feeds"), keywords: "check for new articles schedule automatic minutes", target: F, anchor: m("Check for new articles") },
   { label: m("After a refresh"), place: m("Feeds"), keywords: "reload update quiet cpu performance battery efficient", target: F },
   { label: m("Feed order"), place: m("Feeds"), keywords: "sort alphabetical as imported", target: F, anchor: m("Order") },
+  { label: m("Read feeds"), place: m("Feeds"), keywords: "hide unread only empty clutter sidebar show all caught up", target: F },
   { label: m("After Mark all as read"), place: m("Feeds"), keywords: "next feed auto advance navigate move on folder", target: F },
   { label: m("YouTube videos"), place: m("Feeds"), keywords: "play inline browser embed video", target: F },
   { label: m("Import OPML"), place: m("Feeds"), keywords: "subscriptions migrate add feeds", target: F, anchor: m("OPML") },

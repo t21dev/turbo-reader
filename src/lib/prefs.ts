@@ -17,6 +17,9 @@ export type AppPrefs = {
   /** After Mark all as read in a feed or folder, stay, or open the next one
       with unread articles. Issue #11. */
   afterMarkAll: "stay" | "next"
+  /** In the sidebar, hide feeds with nothing unread, and folders whose feeds
+      are all read. They come back when new articles arrive. Issue #17. */
+  hideReadFeeds: boolean
 }
 
 export const REFRESH_CHOICES = [0, 15, 30, 60, 180] as const
@@ -28,6 +31,7 @@ export const PREF_DEFAULTS: AppPrefs = {
   updateCheck: true,
   quietRefresh: true,
   afterMarkAll: "stay",
+  hideReadFeeds: false,
 }
 
 const KEY = "turbo-prefs"
@@ -46,6 +50,7 @@ export function readPrefs(): AppPrefs {
       updateCheck: o.updateCheck !== false,
       quietRefresh: o.quietRefresh !== false,
       afterMarkAll: o.afterMarkAll === "next" ? "next" : "stay",
+      hideReadFeeds: o.hideReadFeeds === true,
     }
   } catch {
     return PREF_DEFAULTS
