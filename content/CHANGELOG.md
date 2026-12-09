@@ -7,6 +7,26 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.39.0] - 2026-12-09
+
+### Added
+- Turbo Reader in Greek (Ελληνικά), translated with AI help and checked by Giannis
+  ([#14](https://github.com/t21dev/turbo-reader/issues/14)).
+- Settings > Feeds > Read feeds: Hide keeps the sidebar to feeds with unread articles, and folders
+  of them. A feed comes back when new articles arrive. The feed you have open stays until you
+  leave it, and feeds that failed to update stay so their error is seen
+  ([#17](https://github.com/t21dev/turbo-reader/issues/17)).
+
+### Changed
+- The theme gallery is grouped: System on its own, then Light themes (Light, Paper, Linen) and
+  Dark themes (Dark, Nord, Vampire), in Settings > Appearance and in Welcome.
+
+### Fixed
+- Unread only (the dot beside the list, or u) now stays on after Turbo Reader restarts
+  ([#15](https://github.com/t21dev/turbo-reader/issues/15)).
+- An article's title now uses the font picked for reading, like the article itself, instead of
+  staying in the interface font ([#16](https://github.com/t21dev/turbo-reader/issues/16)).
+
 ## [0.38.1] - 2026-12-08
 
 ### Changed
@@ -667,7 +687,8 @@ First public release.
   to reason about, which is a failure mode browser engines do not let a page
   recover from.
 
-[Unreleased]: https://github.com/t21dev/turbo-reader/compare/v0.38.1...HEAD
+[Unreleased]: https://github.com/t21dev/turbo-reader/compare/v0.39.0...HEAD
+[0.39.0]: https://github.com/t21dev/turbo-reader/compare/v0.38.1...v0.39.0
 [0.38.1]: https://github.com/t21dev/turbo-reader/compare/v0.38.0...v0.38.1
 [0.38.0]: https://github.com/t21dev/turbo-reader/compare/v0.37.0...v0.38.0
 [0.37.0]: https://github.com/t21dev/turbo-reader/compare/v0.36.0...v0.37.0
