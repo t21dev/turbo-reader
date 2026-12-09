@@ -80,6 +80,11 @@ test("R4 reading mode leaves the article alone, and Esc brings the rest back", s
   await (await ctx.railOrFail("Fixture RSS")).click()
   await sleep(300)
   await ctx.open("Alpha arrives within the hour")
+  // Issue #16: the title is in the font picked in R3, like the body.
+  const fonts = await ctx.s.exec(`const a = document.querySelector('article.reader-column');
+    return [getComputedStyle(a.querySelector('h1')).fontFamily, getComputedStyle(a.querySelector('.prose-feed')).fontFamily]`)
+  assert.match(fonts[0], /^"?Libron/, "the article title is in the reading font")
+  assert.equal(fonts[0], fonts[1], "title and body share one font")
   const sidebar = () => ctx.s.exec(`return document.querySelector('aside')?.parentElement?.getBoundingClientRect().width ?? 0`)
   const list = () => ctx.s.exec(`return !!document.getElementById('turbo-search')`)
   assert.ok((await sidebar()) > 100 && (await list()), "sidebar and list showing")

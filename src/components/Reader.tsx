@@ -531,7 +531,11 @@ export function Reader({
           dir={articleReading.direction}
           style={{ ...(ownSettings ? readingStyle(articleReading) : undefined), maxWidth: "var(--reader-width)" }}
         >
-          <h1 className="text-[1.6rem] font-semibold leading-tight tracking-tight">{item.title}</h1>
+          {/* The title is in the reading font too, so a changed font changes
+              the whole article, not only its body. Issue #16. */}
+          <h1 className="font-(family-name:--reader-font) text-[1.6rem] font-semibold leading-tight tracking-tight">
+            {item.title}
+          </h1>
           <p className="no-print mt-2 text-[12px] text-subtle">
             {item.author ? `${item.author} · ` : ""}
             {published}

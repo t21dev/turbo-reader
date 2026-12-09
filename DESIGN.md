@@ -105,7 +105,7 @@ Weights: 400 for body, `font-medium` for labels and unread headlines, `font-semi
 
 Numbers that change or line up (counts, times, versions, sizes) get `.tabular` (`src/index.css:373`).
 
-**Reading.** Article bodies use `.prose-feed` (`src/index.css:402`): `var(--reader-font)`, `var(--reader-size)`, `leading-[1.7]`, `text-foreground/90`, links `text-system` with `decoration-system/40`. The column is `max-width: var(--reader-width)` with `px-7 py-8` (`Reader.tsx:350`).
+**Reading.** Article bodies use `.prose-feed` (`src/index.css:402`): `var(--reader-font)`, `var(--reader-size)`, `leading-[1.7]`, `text-foreground/90`, links `text-system` with `decoration-system/40`. The article title is in `var(--reader-font)` as well (`font-(family-name:--reader-font)`), at its own `text-[1.6rem]`, so the chosen font covers the whole article. The column is `max-width: var(--reader-width)` with `px-7 py-8` (`Reader.tsx:350`).
 
 - Fonts (`READER_FONTS`, `src/lib/theme.tsx:87`): Geist (default), Libron, Literata, Source Serif 4, Merriweather, Atkinson Hyperlegible Next, System serif (Georgia), Geist Mono. All bundled OFL fonts, Latin only, declared in `src/reading-fonts.css`.
 - Sizes (rem): `0.86, 0.94 (default), 1.02, 1.12, 1.24`.

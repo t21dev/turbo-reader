@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+- An article's title now uses the font picked for reading, like the article itself, instead of
+  staying in the interface font ([#16](https://github.com/t21dev/turbo-reader/issues/16)).
+
 ## [0.38.1] - 2026-12-08
 
 ### Changed
