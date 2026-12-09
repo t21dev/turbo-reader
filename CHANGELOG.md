@@ -8,6 +8,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- Turbo Reader in Greek (Ελληνικά), translated with AI help and checked by Giannis
+  ([#14](https://github.com/t21dev/turbo-reader/issues/14)).
 - Settings > Feeds > Read feeds: Hide keeps the sidebar to feeds with unread articles, and folders
   of them. A feed comes back when new articles arrive. The feed you have open stays until you
   leave it, and feeds that failed to update stay so their error is seen

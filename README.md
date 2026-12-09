@@ -172,7 +172,7 @@ fn geolocation_cannot_survive_sanitising() {
 - Six open-source reading fonts, bundled so they work offline: Geist, [Libron](https://github.com/nicoverbruggen/libron), Literata, Source Serif 4, Merriweather and Atkinson Hyperlegible Next, plus the system serif, a mono, and any font installed on your computer. Other scripts and emoji fall back to the system's own fonts. Font, size, width and direction can also be set per feed
 - Article text size, line width and text direction
 - Animations you can switch off
-- The interface in 12 languages: English, العربية, বাংলা, Deutsch, Español, Français, हिन्दी, 日本語, Português (Brasil), اردو, 简体中文 and 繁體中文, following the computer's language by default. Articles stay as written. Translations are drafts that welcome a native speaker's review: see [docs/translating.md](docs/translating.md)
+- The interface in 13 languages: English, العربية, বাংলা, Deutsch, Ελληνικά, Español, Français, हिन्दी, 日本語, Português (Brasil), اردو, 简体中文 and 繁體中文, following the computer's language by default. Articles stay as written. Translations are drafts that welcome a native speaker's review: see [docs/translating.md](docs/translating.md)
 
 **Feeds**
 - RSS 0.9x, 1.0 and 2.0, Atom, and JSON Feed, detected automatically

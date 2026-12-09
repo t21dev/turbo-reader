@@ -14,6 +14,7 @@ You don't need to know TypeScript or Rust to translate. Each language is one JSO
 | `ar` | العربية (Arabic) | Draft, needs a native speaker's review. Right to left (see below) |
 | `bn` | বাংলা (Bangla) | Draft, needs review |
 | `de` | Deutsch (German) | Draft, needs review |
+| `el` | Ελληνικά (Greek) | AI-assisted draft, reviewed by its translator, Giannis ([#14](https://github.com/t21dev/turbo-reader/issues/14)) |
 | `es` | Español (Spanish) | Draft, needs review |
 | `fr` | Français (French) | Draft, needs review |
 | `hi` | हिन्दी (Hindi) | Draft, needs review |

@@ -97,7 +97,7 @@ test("O3 the language dropdown in Settings is never cut off", shot("O3", async (
        return { left: r.left, right: r.right, top: r.top, bottom: r.bottom, w: innerWidth, h: innerHeight, count: items.length, hidden }`,
     )
     assert.ok(report, `the menu opens at ${width}x${height}`)
-    assert.equal(report.count, 13, "System, English and 11 more")
+    assert.equal(report.count, 14, "System, English and 12 more")
     assert.deepEqual(report.hidden, [], `every language can be seen and clicked at ${width}x${height}`)
     assert.ok(report.left >= 0 && report.right <= report.w + 1, `inside the window's width at ${width}x${height}`)
     assert.ok(report.top >= 0 && report.bottom <= report.h + 1, `inside the window's height at ${width}x${height}`)
