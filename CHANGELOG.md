@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.39.0] - 2026-12-09
+
 ### Added
 - Turbo Reader in Greek (Ελληνικά), translated with AI help and checked by Giannis
   ([#14](https://github.com/t21dev/turbo-reader/issues/14)).
@@ -685,7 +687,8 @@ First public release.
   to reason about, which is a failure mode browser engines do not let a page
   recover from.
 
-[Unreleased]: https://github.com/t21dev/turbo-reader/compare/v0.38.1...HEAD
+[Unreleased]: https://github.com/t21dev/turbo-reader/compare/v0.39.0...HEAD
+[0.39.0]: https://github.com/t21dev/turbo-reader/compare/v0.38.1...v0.39.0
 [0.38.1]: https://github.com/t21dev/turbo-reader/compare/v0.38.0...v0.38.1
 [0.38.0]: https://github.com/t21dev/turbo-reader/compare/v0.37.0...v0.38.0
 [0.37.0]: https://github.com/t21dev/turbo-reader/compare/v0.36.0...v0.37.0
