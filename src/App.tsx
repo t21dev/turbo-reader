@@ -68,7 +68,16 @@ export default function App() {
 
   const [scope, setScope] = useState<Scope>("all")
   const [scopeId, setScopeId] = useState<number | null>(null)
-  const [unreadOnly, setUnreadOnly] = useState(false)
+  // Kept between launches, like the view: whoever reads unread only wants it
+  // still on after a restart. Issue #15.
+  const [unreadOnly, setUnreadOnly] = useState(() => localStorage.getItem("turbo-unread-only") === "on")
+  useEffect(() => {
+    try {
+      localStorage.setItem("turbo-unread-only", unreadOnly ? "on" : "off")
+    } catch {
+      /* storage blocked */
+    }
+  }, [unreadOnly])
   const [hideDuplicates, setHideDuplicates] = useState(true)
   const [sort, setSort] = useState<"newest" | "oldest">("newest")
   const [searchInput, setSearchInput] = useState("")

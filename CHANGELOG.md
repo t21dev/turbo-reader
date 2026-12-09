@@ -8,6 +8,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Fixed
+- Unread only (the dot beside the list, or u) now stays on after Turbo Reader restarts
+  ([#15](https://github.com/t21dev/turbo-reader/issues/15)).
 - An article's title now uses the font picked for reading, like the article itself, instead of
   staying in the interface font ([#16](https://github.com/t21dev/turbo-reader/issues/16)).
 
