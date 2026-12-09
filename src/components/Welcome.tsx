@@ -196,7 +196,7 @@ export function Welcome({
               <p className="mt-2 max-w-[52ch] text-[13.5px] leading-relaxed text-muted-foreground">
                 {t("Choose how Turbo Reader looks. Fonts, accent colour and more are in Settings.")}
               </p>
-              <ThemePicker size="lg" className="mt-7 gap-3" />
+              <ThemePicker size="lg" className="mt-7" />
             </>
           )}
 

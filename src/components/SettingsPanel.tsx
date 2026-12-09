@@ -687,7 +687,7 @@ export function SettingsPanel({
           </div>
 
           <Field label={t("Theme")}>
-            <ThemePicker className="sm:grid-cols-4" />
+            <ThemePicker />
           </Field>
 
           <div className="mt-5 flex items-center justify-between gap-4">

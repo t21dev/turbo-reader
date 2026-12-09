@@ -13,6 +13,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   leave it, and feeds that failed to update stay so their error is seen
   ([#17](https://github.com/t21dev/turbo-reader/issues/17)).
 
+### Changed
+- The theme gallery is grouped: System on its own, then Light themes (Light, Paper, Linen) and
+  Dark themes (Dark, Nord, Vampire), in Settings > Appearance and in Welcome.
+
 ### Fixed
 - Unread only (the dot beside the list, or u) now stays on after Turbo Reader restarts
   ([#15](https://github.com/t21dev/turbo-reader/issues/15)).
