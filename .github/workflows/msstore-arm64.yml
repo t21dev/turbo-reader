@@ -52,10 +52,6 @@ jobs:
       - name: Install frontend dependencies
         run: npm ci
 
-      # No Arm PC to try the package on, so the tests run on the Arm runner.
-      - name: Tests
-        run: cargo test --release --manifest-path src-tauri/Cargo.toml
-
       # scripts/msix.mjs names the package after the exe's own architecture;
       # --arch makes it stop if that is not ARM64.
       - name: Build and package
@@ -75,6 +71,11 @@ jobs:
           Start-Sleep -Seconds 10
           if ($app.HasExited) { throw "turbo-reader.exe exited with $($app.ExitCode)" }
           Stop-Process -Id $app.Id -Force
+
+      # No Arm PC to try the package on, so the tests run on the Arm runner.
+      # After the build, because they need the web files it leaves in dist.
+      - name: Tests
+        run: cargo test --release --manifest-path src-tauri/Cargo.toml
 
       - name: Upload the Store package
         uses: actions/upload-artifact@v6
