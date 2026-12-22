@@ -7,6 +7,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.40.0] - 2026-12-23
+
+### Added
+- An article that looks like a summary now says so, with buttons under it to load the full
+  article, or to always load full articles from that feed. Many feeds send only the opening
+  lines, and nothing in the article said the rest could be loaded
+  ([#18](https://github.com/t21dev/turbo-reader/issues/18)).
+- Settings > Feeds > Full articles: Always load gets the full article for every summary you open,
+  in every feed. Off by default.
+
+### Changed
+- An article opened from home stays where it was, dimmed as read, instead of leaving the page. It
+  gives up its place to unread ones the next time Turbo Reader starts.
+
 ## [0.39.0] - 2026-12-09
 
 ### Added
@@ -687,7 +701,8 @@ First public release.
   to reason about, which is a failure mode browser engines do not let a page
   recover from.
 
-[Unreleased]: https://github.com/t21dev/turbo-reader/compare/v0.39.0...HEAD
+[Unreleased]: https://github.com/t21dev/turbo-reader/compare/v0.40.0...HEAD
+[0.40.0]: https://github.com/t21dev/turbo-reader/compare/v0.39.0...v0.40.0
 [0.39.0]: https://github.com/t21dev/turbo-reader/compare/v0.38.1...v0.39.0
 [0.38.1]: https://github.com/t21dev/turbo-reader/compare/v0.38.0...v0.38.1
 [0.38.0]: https://github.com/t21dev/turbo-reader/compare/v0.37.0...v0.38.0
