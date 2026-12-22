@@ -2008,6 +2008,9 @@ pub struct HomeRequest {
     pub per_band: Option<usize>,
     /// "off" | "quote" | "headline". Only "quote" costs anything here.
     pub masthead: Option<String>,
+    /// Articles opened from home, which keep their place there once read.
+    #[serde(default)]
+    pub kept: Vec<i64>,
 }
 
 /// The whole home page in one call. Seven queries under one lock beats seven
@@ -2022,8 +2025,10 @@ pub fn home_summary(
     let window = req.window.unwrap_or(home::Window::Today);
     let per_band = req.per_band.unwrap_or(8).clamp(1, 24);
 
+    let kept = req.kept.into_iter().collect();
+
     let conn = state.db.lock().map_err(e)?;
-    let mut page = home::build(&conn, window, per_band, now).map_err(e)?;
+    let mut page = home::build(&conn, window, per_band, &kept, now).map_err(e)?;
 
     if req.masthead.as_deref() == Some("quote") {
         let custom = crate::data_dir(&app)

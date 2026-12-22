@@ -15,6 +15,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Settings > Feeds > Full articles: Always load gets the full article for every summary you open,
   in every feed. Off by default.
 
+### Changed
+- An article opened from home stays where it was, dimmed as read, instead of leaving the page. It
+  gives up its place to unread ones the next time Turbo Reader starts.
+
 ## [0.39.0] - 2026-12-09
 
 ### Added

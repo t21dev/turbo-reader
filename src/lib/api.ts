@@ -317,7 +317,7 @@ export const api = {
   /** Show the window, maximized if it was left maximized. */
   revealWindow: () => call<boolean>("reveal_window"),
 
-  home: (req: { window?: HomeWindow; perBand?: number; masthead?: string }) =>
+  home: (req: { window?: HomeWindow; perBand?: number; masthead?: string; kept?: number[] }) =>
     call<Home>("home_summary", { req }),
   setPinned: (id: number, pinned: boolean) => call<void>("set_pinned", { id, pinned }),
   setGroupLayout: (id: number, layout: BandLayout | null) =>

@@ -124,6 +124,23 @@ test("D6 opening an article from home shows it in a panel over home", shot("D6",
   await ctx.s.waitFor(async () => !(await panel()), "the close button to close the panel")
 }))
 
+test("D6a an opened article stays on home, dimmed, where it was", shot("D6a", async () => {
+  await goHome()
+  const cards = () => ctx.s.exec(
+    `return [...document.querySelectorAll('article.group, li > div.group')].map((el) => ({ text: el.textContent, dim: getComputedStyle(el).opacity }))`)
+  const before = await cards()
+  const i = before.findIndex((c) => c.dim === "1")
+  assert.ok(i >= 0, "an unread story to open")
+  await ctx.s.exec(
+    `[...document.querySelectorAll('article.group, li > div.group')][arguments[0]].click()`, i)
+  await ctx.s.waitFor(() => ctx.readerTitle(), "the reader")
+  const title = await ctx.readerTitle()
+  assert.ok(before[i].text.includes(title), "the story clicked")
+  await ctx.s.press("Escape")
+  await ctx.s.waitFor(async () => Number((await cards())[i]?.dim) < 1, "the story dimmed in its place")
+  assert.ok((await cards())[i].text.includes(title), "still in the same place")
+}))
+
 test("D6b with Open articles set to Leave home, an article leaves home for the reader", shot("D6b", async () => {
   await goHome()
   await ctx.settings("Home")

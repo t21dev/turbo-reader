@@ -106,6 +106,9 @@ export default function App() {
   // Home has its own layout, so the list/card view does not apply there.
   const onHomePage = atHome && homePrefs.enabled
   const [homeRevision, setHomeRevision] = useState(0)
+  // Articles opened from home since the app started. One Set for the whole
+  // session: home reads it whenever it reloads.
+  const openedFromHome = useRef(new Set<number>()).current
   // An article opened from home in the panel over it, rather than leaving
   // home: its feed, which the full article does not carry, for unread counts.
   const [homeReading, setHomeReading] = useState<{ sourceId: number } | null>(null)
@@ -517,6 +520,7 @@ export default function App() {
   /** Opening anything from home shows it in the panel over home, or leaves
       home for the reader when the reader prefers that. */
   async function openFromHome(it: HomeItem) {
+    openedFromHome.add(it.id)
     if (homePrefs.openIn === "page") {
       setAtHome(false)
       await selectItem({ ...it, author: null } as ItemSummary)
@@ -1099,6 +1103,7 @@ export default function App() {
             onOpen={(it) => void openFromHome(it)}
             onStar={(it) => void toggleStar(it.id, !it.starred)}
             onScope={select}
+            opened={openedFromHome}
             revision={homeRevision}
             refreshing={busy}
           />

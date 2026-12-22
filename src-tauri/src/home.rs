@@ -107,11 +107,14 @@ pub struct Quote {
     pub author: Option<String>,
 }
 
-/// Build the whole page.
+/// Build the whole page. `kept` are the articles opened from home since the
+/// app started: they rank as if still unread, so each stays where it was,
+/// dimmed, rather than leaving the page once opened.
 pub fn build(
     conn: &Connection,
     window: Window,
     per_band: usize,
+    kept: &HashSet<i64>,
     now: i64,
 ) -> rusqlite::Result<Home> {
     let counts = counts(conn, now)?;
@@ -132,6 +135,7 @@ pub fn build(
             group_id,
             since,
             per_band,
+            kept,
             now,
             &affinities,
             &favourites,
@@ -341,6 +345,7 @@ fn band_items(
     group_id: Option<i64>,
     since: i64,
     want: usize,
+    kept: &HashSet<i64>,
     now: i64,
     affinities: &HashMap<i64, f64>,
     favourites: &HashSet<i64>,
@@ -402,13 +407,18 @@ fn band_items(
                 title: &item.title,
                 snippet: &item.snippet,
                 published: item.published,
-                read: item.read,
+                read: item.read && !kept.contains(&item.id),
                 has_thumbnail: item.thumbnail.is_some(),
                 is_duplicate,
                 favourite: favourites.contains(&item.source_id),
                 source_id: item.source_id,
             };
             let s = rank::score(&c, now, affinities, interests, mutes, weights);
+            // The reason shown is about the article as it is now.
+            let c = Candidate {
+                read: item.read,
+                ..c
+            };
             let why = rank::explain(&c, now, interests, mutes);
             item.why = why;
             (s, item)
@@ -532,6 +542,44 @@ mod tests {
             .collect::<rusqlite::Result<_>>()
             .unwrap();
         assert_eq!(affinities(&c).unwrap(), plain);
+    }
+
+    #[test]
+    fn an_article_opened_from_home_keeps_its_place() {
+        let c = Connection::open_in_memory().unwrap();
+        db::migrate_for_tests(&c);
+        c.execute_batch(
+            "INSERT INTO groups(id, name) VALUES (1, 'A');
+             INSERT INTO sources(id, url, name, group_id) VALUES (1, 'u1', 'One', 1);",
+        )
+        .unwrap();
+        for i in 0..6i64 {
+            c.execute(
+                "INSERT INTO items(id, source_id, guid, title, published, fetched, content,
+                                   snippet, dedupe_hash)
+                 VALUES (?1, 1, ?2, ?2, ?3, 0, 'c', 's', ?2)",
+                params![i + 1, format!("g{i}"), NOON - i * 600],
+            )
+            .unwrap();
+        }
+        let ids = |kept: &HashSet<i64>| -> Vec<(i64, bool)> {
+            let page = build(&c, Window::Week, 3, kept, NOON).unwrap();
+            page.bands[0].items.iter().map(|i| (i.id, i.read)).collect()
+        };
+        let none = HashSet::new();
+        assert_eq!(ids(&none), [(1, false), (2, false), (3, false)]);
+        c.execute("UPDATE items SET read = 1 WHERE id = 1", [])
+            .unwrap();
+        assert_eq!(
+            ids(&HashSet::from([1])),
+            [(1, true), (2, false), (3, false)],
+            "in place, and read"
+        );
+        assert_eq!(
+            ids(&none),
+            [(2, false), (3, false), (4, false)],
+            "read elsewhere, it still makes room"
+        );
     }
 
     #[test]

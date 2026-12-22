@@ -24,13 +24,16 @@ type Props = {
   onOpen: (item: HomeItem) => void
   onStar: (item: HomeItem) => void
   onScope: (scope: Scope, id: number | null) => void
+  /** Articles opened from here since the app started. They keep their place,
+      dimmed as read, instead of dropping off the page. */
+  opened: ReadonlySet<number>
   /** Bumped by the app whenever a refresh lands, so the page reloads. */
   revision: number
   /** A feed refresh is running: an empty page may be about to fill. */
   refreshing: boolean
 }
 
-export function Home({ prefs, onPrefs, onCustomize, onOpen, onStar, onScope, revision, refreshing }: Props) {
+export function Home({ prefs, onPrefs, onCustomize, onOpen, onStar, onScope, opened, revision, refreshing }: Props) {
   const [data, setData] = useState<HomeData | null>(null)
   const [loading, setLoading] = useState(true)
   const [query, setQuery] = useState("")
@@ -46,12 +49,13 @@ export function Home({ prefs, onPrefs, onCustomize, onOpen, onStar, onScope, rev
           window: prefs.window,
           perBand: prefs.perBand,
           masthead: prefs.masthead,
+          kept: [...opened],
         }),
       )
     } finally {
       setLoading(false)
     }
-  }, [prefs.window, prefs.perBand, prefs.masthead])
+  }, [prefs.window, prefs.perBand, prefs.masthead, opened])
 
   useEffect(() => {
     void load()
