@@ -28,7 +28,9 @@ Turbo Reader connects to other systems only for these:
 
 - **The feeds and websites you add.** It fetches each feed to look for new
   articles, and the site's icon. When you choose "Load full content", it
-  fetches that article's page. Each request goes straight from your computer
+  fetches that article's page. If you turn on always loading full articles,
+  for a feed or for all of them in Settings, it does so when you open an
+  article. Each request goes straight from your computer
   to that site, which sees your IP address as it would in a browser.
 - **Pictures and videos inside articles.** These load from wherever the
   publisher put them, the same as on their website. YouTube videos play inline

@@ -144,6 +144,15 @@ test("E5 the YouTube preference is saved", shot("E5", async () => {
   await ctx.closeSettings()
 }))
 
+test("E5b the full articles preference is saved", shot("E5b", async () => {
+  await ctx.settings("Feeds")
+  await segmentIn("Full articles", "Always load")
+  assert.equal(await ctx.s.exec(`return JSON.parse(localStorage.getItem('turbo-prefs')).fullArticles`), true)
+  await segmentIn("Full articles", "When I ask")
+  assert.equal(await ctx.s.exec(`return JSON.parse(localStorage.getItem('turbo-prefs')).fullArticles`), false)
+  await ctx.closeSettings()
+}))
+
 test("E6 library stats agree with the sidebar", shot("E6", async () => {
   const items = await ctx.items()
   await ctx.s.invoke("set_hidden", { ids: [items[0].id], hidden: true })

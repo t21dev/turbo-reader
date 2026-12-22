@@ -92,6 +92,9 @@ pub struct ItemFull {
     /// Its feed asks for the full article and it has not been loaded yet, so
     /// the reader should fetch it on open.
     pub load_full: bool,
+    /// Its full article was loaded from the website, so there is no more to
+    /// offer however short it is.
+    pub full_loaded: bool,
 }
 
 #[derive(Deserialize, Default)]
@@ -1005,7 +1008,8 @@ pub fn get_item(state: State<AppState>, id: i64) -> Result<ItemFull, String> {
     let item = conn
         .query_row(
             "SELECT i.id, s.name, i.title, i.link, i.author, i.published, i.content, i.read, i.starred,
-                    s.full_content = 1 AND i.feed_content IS NULL AND i.link IS NOT NULL, i.source_id
+                    s.full_content = 1 AND i.feed_content IS NULL AND i.link IS NOT NULL, i.source_id,
+                    i.feed_content IS NOT NULL
                FROM items i JOIN sources s ON s.id = i.source_id
               WHERE i.id = ?1",
             params![id],
@@ -1022,6 +1026,7 @@ pub fn get_item(state: State<AppState>, id: i64) -> Result<ItemFull, String> {
                     starred: r.get::<_, i64>(8)? != 0,
                     load_full: r.get::<_, i64>(9)? != 0,
                     source_id: r.get(10)?,
+                    full_loaded: r.get::<_, i64>(11)? != 0,
                 })
             },
         )

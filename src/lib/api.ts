@@ -51,6 +51,8 @@ export type ItemFull = {
   starred: boolean
   /** Its feed asks for full articles and this one is not loaded yet. */
   loadFull: boolean
+  /** Its full article was already loaded from the website. */
+  fullLoaded: boolean
 }
 
 /** What listSources(false) puts in place of a favicon stored inline. */

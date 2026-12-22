@@ -20,6 +20,9 @@ export type AppPrefs = {
   /** In the sidebar, hide feeds with nothing unread, and folders whose feeds
       are all read. They come back when new articles arrive. Issue #17. */
   hideReadFeeds: boolean
+  /** Load the full article when one that looks like a summary is opened, in
+      every feed. Off asks in the article instead. Issue #18. */
+  fullArticles: boolean
 }
 
 export const REFRESH_CHOICES = [0, 15, 30, 60, 180] as const
@@ -32,6 +35,7 @@ export const PREF_DEFAULTS: AppPrefs = {
   quietRefresh: true,
   afterMarkAll: "stay",
   hideReadFeeds: false,
+  fullArticles: false,
 }
 
 const KEY = "turbo-prefs"
@@ -51,6 +55,7 @@ export function readPrefs(): AppPrefs {
       quietRefresh: o.quietRefresh !== false,
       afterMarkAll: o.afterMarkAll === "next" ? "next" : "stay",
       hideReadFeeds: o.hideReadFeeds === true,
+      fullArticles: o.fullArticles === true,
     }
   } catch {
     return PREF_DEFAULTS

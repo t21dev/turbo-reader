@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react"
+import { useEffect, useMemo, useRef, useState } from "react"
 import { ArrowLeft, Check, Monitor, RotateCcw, Circle, CircleDot, Download, ExternalLink, EyeOff, FileDown, Globe, Link2, Loader2, MoreHorizontal, Printer, QrCode, Share2, Star, Type, BookOpen, Minimize2, AlertCircle, X } from "lucide-react"
 import { openUrl } from "@tauri-apps/plugin-opener"
 import { Lightbox } from "@/components/Lightbox"
@@ -11,6 +11,7 @@ import { hintFor, titled, useBindings } from "@/lib/keymap"
 /** Fired by the full-article shortcut; the reader on screen loads it. */
 export const LOAD_FULL_EVENT = "turbo-load-full"
 import { EXIT_MS, motionOff } from "@/lib/presence"
+import { looksLikeSummary } from "@/lib/summary"
 import { videoId } from "@/lib/youtube"
 import { VideoBlock } from "@/components/VideoBlock"
 import { cn, hostOf } from "@/lib/utils"
@@ -21,6 +22,10 @@ type Props = {
   item: ItemFull | null
   /** Play YouTube inline rather than handing off to the browser. */
   youtubeInline: boolean
+  /** Load the rest of any article that looks like a summary, unasked. */
+  fullArticles: boolean
+  /** Set the article's feed to always load full articles. */
+  onAlwaysFull: (item: ItemFull) => Promise<void>
   onStar: (item: ItemFull) => void
   onToggleRead: (item: ItemFull) => void
   onHide: (item: ItemFull) => void
@@ -37,6 +42,8 @@ type Props = {
 export function Reader({
   item,
   youtubeInline,
+  fullArticles,
+  onAlwaysFull,
   onStar,
   onToggleRead,
   onHide,
@@ -62,7 +69,7 @@ export function Reader({
     if (feedScope && sourceId !== null) theme.setFeed(sourceId, key, value)
     else theme.set(key, value as never)
   }
-  const [loadingFull, setLoadingFull] = useState(false)
+  const [loadingFull, setLoadingFull] = useState<false | "auto" | "asked">(false)
   const [note, setNoteText] = useState<string | null>(null)
   const [noteError, setNoteError] = useState(false)
   const [noteLeaving, setNoteLeaving] = useState(false)
@@ -115,13 +122,22 @@ export function Reader({
     setLoadingFull(false)
   }, [item?.id])
 
-  // Feeds set to "Always load full articles" fetch the page on open. Issue #7.
+  // The feed sent a summary and the rest is still on the website. A video is
+  // not one: its description is all there is. Issue #18.
+  const summary = useMemo(
+    () => !!item?.link && !item.fullLoaded && !videoId(item.link) && looksLikeSummary(item.content),
+    [item?.link, item?.fullLoaded, item?.content],
+  )
+
+  // Feeds set to "Always load full articles" fetch the page on open (issue
+  // #7), and so does every summary with that setting on for all feeds.
+  const autoLoad = !!item?.link && (item.loadFull || (fullArticles && summary))
   useEffect(() => {
-    if (!item?.loadFull || !item.link || autoTried.current.has(item.id)) return
+    if (!item || !autoLoad || autoTried.current.has(item.id)) return
     autoTried.current.add(item.id)
     void loadFull(true)
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [item?.id, item?.loadFull])
+  }, [item?.id, autoLoad])
 
   // The full-article shortcut, from the window's key handler.
   const loadFullRef = useRef<() => void>(() => undefined)
@@ -190,22 +206,36 @@ export function Reader({
     }
   }
 
-  /** `auto`: opened from a feed that always loads full articles. The article
-      simply arrives, so success needs no toast; a failure still says why. */
+  /** `auto`: loaded on open, unasked. The article simply arrives, so success
+      needs no toast. A failure says why when its feed is set to always load;
+      with the setting for every feed, a short post is often just short, so the
+      prompt under it is enough. */
   async function loadFull(auto = false) {
     if (!item) return
     const id = item.id
-    setLoadingFull(true)
+    setLoadingFull(auto ? "auto" : "asked")
     try {
       const html = await api.loadFullContent(id)
       onContentLoaded(id, html)
       if (!auto && shown.current === id) setNote(t("Full article loaded"))
     } catch (err) {
-      if (shown.current === id) setNote(String(err), true)
+      if (shown.current === id && (!auto || item.loadFull)) setNote(String(err), true)
     } finally {
       if (shown.current === id) setLoadingFull(false)
     }
   }
+
+  /** From the prompt: this article now, and its feed's from here on. */
+  async function alwaysFull() {
+    if (!item) return
+    // Loaded here, so the effect above must not fetch it a second time.
+    autoTried.current.add(item.id)
+    void loadFull()
+    await onAlwaysFull(item)
+  }
+
+  // Not while the rest is already on its way by itself.
+  const offerFull = summary && loadingFull !== "auto" && !(autoLoad && !autoTried.current.has(item.id))
 
   loadFullRef.current = () => {
     if (item?.link && !loadingFull) void loadFull()
@@ -291,7 +321,7 @@ export function Reader({
         <ToolButton
           label={titled("Load full content", "full")}
           onClick={() => void loadFull()}
-          disabled={loadingFull || !item.link}
+          disabled={!!loadingFull || !item.link}
         >
           {loadingFull ? (
             <Loader2 size={14} className="animate-spin" />
@@ -556,6 +586,37 @@ export function Reader({
             onAuxClick={onContentClick}
             dangerouslySetInnerHTML={{ __html: item.content }}
           />
+          {offerFull && (
+            <div
+              data-summary-prompt
+              dir="ltr"
+              className="no-print mt-7 border-t border-border pt-5 text-center"
+            >
+              <p className="text-[12px] text-subtle">{t("This looks like a summary.")}</p>
+              <div className="mt-3 flex flex-wrap justify-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => void loadFull()}
+                  disabled={!!loadingFull}
+                  className={cn(PROMPT_BUTTON, "border-system bg-elevated font-medium text-system")}
+                >
+                  {loadingFull ? <Loader2 size={13} className="animate-spin" /> : <Download size={13} />}
+                  {t("Load full content")}
+                </button>
+                {!item.loadFull && !fullArticles && (
+                  <button
+                    type="button"
+                    onClick={() => void alwaysFull()}
+                    disabled={!!loadingFull}
+                    title={t("Only articles from {feed}", { feed: item.sourceName })}
+                    className={cn(PROMPT_BUTTON, "border-border text-muted-foreground hover:text-foreground")}
+                  >
+                    {t("Always load full articles")}
+                  </button>
+                )}
+              </div>
+            </div>
+          )}
         </article>
       </div>
 
@@ -581,6 +642,10 @@ export function Reader({
     </section>
   )
 }
+
+/** The buttons under a summary: DESIGN.md, Summary prompt. */
+const PROMPT_BUTTON =
+  "row flex h-9 items-center justify-center gap-2 border px-4 text-[12.5px] hover:bg-secondary disabled:opacity-50"
 
 function ToolButton({
   children,

@@ -997,6 +997,22 @@ export function SettingsPanel({
             </p>
           </Field>
 
+          <Field label={t("Full articles")}>
+            <Segmented
+              value={prefs.fullArticles ? "always" : "ask"}
+              onChange={(v) => onPrefs({ ...prefs, fullArticles: v === "always" })}
+              options={[
+                { value: "ask", label: t("When I ask") },
+                { value: "always", label: t("Always load") },
+              ]}
+            />
+            <p className="mt-1.5 text-[11px] leading-relaxed text-subtle">
+              {prefs.fullArticles
+                ? t("Opening an article that looks like a summary loads the rest from its website, in every feed.")
+                : t("Some feeds send only a summary. The article then offers to load the rest from its website.")}
+            </p>
+          </Field>
+
           <Field label={t("YouTube videos")}>
             <Segmented
               value={prefs.youtubeInline ? "inline" : "browser"}

@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- An article that looks like a summary now says so, with buttons under it to load the full
+  article, or to always load full articles from that feed. Many feeds send only the opening
+  lines, and nothing in the article said the rest could be loaded
+  ([#18](https://github.com/t21dev/turbo-reader/issues/18)).
+- Settings > Feeds > Full articles: Always load gets the full article for every summary you open,
+  in every feed. Off by default.
+
 ## [0.39.0] - 2026-12-09
 
 ### Added

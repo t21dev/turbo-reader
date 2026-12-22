@@ -312,6 +312,15 @@ export default function App() {
 
   /* ----------------------------- feed admin ---------------------------- */
 
+  /** "Always load full articles", from the prompt under a summary. */
+  async function alwaysLoadFull(it: ItemFull) {
+    await attempt(t("Changing the feed"), async () => {
+      await api.updateSource(it.sourceId, { fullContent: true })
+      setCurrent((prev) => (prev && prev.id === it.id ? { ...prev, loadFull: !prev.fullLoaded } : prev))
+      await afterTreeChange()
+    })
+  }
+
   async function afterTreeChange() {
     await Promise.all([loadTree(), loadItems()])
     setHomeRevision((n) => n + 1)
@@ -1118,13 +1127,15 @@ export default function App() {
             <Reader
               item={current}
               youtubeInline={prefs.youtubeInline}
+              fullArticles={prefs.fullArticles}
+              onAlwaysFull={alwaysLoadFull}
               onStar={(it) => void toggleStar(it.id, !it.starred)}
               onToggleRead={(it) =>
                 void toggleRead(it.id, items.find((x) => x.id === it.id)?.sourceId, !it.read)
               }
               onHide={(it) => void hide(it.id)}
               onContentLoaded={(id, content) =>
-                setCurrent((prev) => (prev && prev.id === id ? { ...prev, content, loadFull: false } : prev))
+                setCurrent((prev) => (prev && prev.id === id ? { ...prev, content, loadFull: false, fullLoaded: true } : prev))
               }
               reading={reading}
               onToggleReading={() => setReading((v) => !v)}
@@ -1134,13 +1145,15 @@ export default function App() {
           <Reader
             item={current}
             youtubeInline={prefs.youtubeInline}
+            fullArticles={prefs.fullArticles}
+            onAlwaysFull={alwaysLoadFull}
             onStar={(it) => void toggleStar(it.id, !it.starred)}
             onToggleRead={(it) =>
               void toggleRead(it.id, items.find((x) => x.id === it.id)?.sourceId, !it.read)
             }
             onHide={(it) => void hide(it.id)}
             onContentLoaded={(id, content) =>
-              setCurrent((prev) => (prev && prev.id === id ? { ...prev, content, loadFull: false } : prev))
+              setCurrent((prev) => (prev && prev.id === id ? { ...prev, content, loadFull: false, fullLoaded: true } : prev))
             }
             onBack={() => setCurrent(null)}
             reading={reading}
@@ -1244,11 +1257,13 @@ export default function App() {
             <Reader
               item={current}
               youtubeInline={prefs.youtubeInline}
+              fullArticles={prefs.fullArticles}
+              onAlwaysFull={alwaysLoadFull}
               onStar={(it) => void toggleStar(it.id, !it.starred)}
               onToggleRead={(it) => void toggleRead(it.id, homeReading.sourceId, !it.read)}
               onHide={(it) => void hide(it.id)}
               onContentLoaded={(id, content) =>
-                setCurrent((prev) => (prev && prev.id === id ? { ...prev, content, loadFull: false } : prev))
+                setCurrent((prev) => (prev && prev.id === id ? { ...prev, content, loadFull: false, fullLoaded: true } : prev))
               }
               onClose={dismiss}
             />

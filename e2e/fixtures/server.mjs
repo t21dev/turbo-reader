@@ -182,6 +182,32 @@ A new paragraph about the video.</media:description>
       ]),
     ],
 
+    // Summaries for the prompt under them (issue #18), and what is not one.
+    "/summaries.xml": () => [
+      200,
+      "application/rss+xml",
+      rss(base, "Fixture Summaries", [
+        rssItem({ guid: "sum-1", title: "A summary that offers the rest", link: `${base}/article/full?1`,
+          date: now - 2 * HOUR, html: "<p>Only the opening line.</p>" }),
+        rssItem({ guid: "sum-2", title: "A second summary", link: `${base}/article/full?2`,
+          date: now - 3 * HOUR, html: "<p>Another opening line.</p>" }),
+        rssItem({ guid: "sum-3", title: "A comic", link: `${base}/article/full?3`,
+          date: now - 4 * HOUR, html: `<p><img src="${base}/icon.png" alt="A comic"></p>` }),
+        rssItem({ guid: "sum-4", title: "A whole article", link: `${base}/article/full?4`,
+          date: now - 5 * HOUR, html: `<p>${PROSE}</p>`.repeat(6) }),
+      ]),
+    ],
+    "/summaries-all.xml": () => [
+      200,
+      "application/rss+xml",
+      rss(base, "Fixture Summaries All", [
+        rssItem({ guid: "all-1", title: "A summary loaded by the setting", link: `${base}/article/full?5`,
+          date: now - 2 * HOUR, html: "<p>One more opening line.</p>" }),
+        rssItem({ guid: "all-2", title: "A short post", link: `${base}/article/empty?6`,
+          date: now - 3 * HOUR, html: "<p>All there is.</p>" }),
+      ]),
+    ],
+
     "/article/full": () => [
       200,
       "text/html",

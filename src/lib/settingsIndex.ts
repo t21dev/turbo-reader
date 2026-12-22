@@ -68,6 +68,7 @@ export const SETTINGS_INDEX: SettingEntry[] = [
   { label: m("Feed order"), place: m("Feeds"), keywords: "sort alphabetical as imported", target: F, anchor: m("Order") },
   { label: m("Read feeds"), place: m("Feeds"), keywords: "hide unread only empty clutter sidebar show all caught up", target: F },
   { label: m("After Mark all as read"), place: m("Feeds"), keywords: "next feed auto advance navigate move on folder", target: F },
+  { label: m("Full articles"), place: m("Feeds"), keywords: "always load full content summary teaser excerpt truncated short text", target: F },
   { label: m("YouTube videos"), place: m("Feeds"), keywords: "play inline browser embed video", target: F },
   { label: m("Import OPML"), place: m("Feeds"), keywords: "subscriptions migrate add feeds", target: F, anchor: m("OPML") },
   { label: m("Export OPML"), place: m("Feeds"), keywords: "backup subscriptions save feeds", target: F, anchor: m("OPML") },
