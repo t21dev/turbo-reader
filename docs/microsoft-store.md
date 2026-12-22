@@ -21,18 +21,29 @@ winget install microsoft.winappcli --source winget   # once
 npm run msix                                         # build the app, then package it
 ```
 
-The package lands in `src-tauri/target/msix/Turbo.Reader_<version>_x64.msix`.
+The package lands in `src-tauri/target/msix/Turbo.Reader_<version>_<arch>.msix`,
+where the architecture is the exe's own: `x64`, or `arm64` on an Arm PC.
 The version comes from `tauri.conf.json` with `.0` added, because the Store
 reserves the fourth part. Every upload needs a higher version than the last.
 
-A release builds the same package on CI. Download it from the
-`microsoft-store-msix` artifact of the Release workflow run.
+A release tag builds both packages on CI. Download them from two workflow runs:
+
+| Package | Workflow | Artifact |
+|---|---|---|
+| x64 | Release | `microsoft-store-msix` |
+| ARM64, for Windows on Arm | Store package (ARM64) | `microsoft-store-msix-arm64` |
+
+The ARM64 one is built on GitHub's Arm runner, where the Rust tests run and the
+app is started once. It is a workflow of its own so that it never holds up a
+release, and it can be started by hand for the current `main`.
 
 ## Uploading a release
 
 1. In Partner Center, open Turbo Reader and start a new submission (or
    *Update* the last one).
-2. Under **Packages**, upload the `.msix` and remove the previous one.
+2. Under **Packages**, upload both `.msix` files (x64 and ARM64, the same
+   version) and remove the previous ones. The Store gives each PC the one made
+   for it.
 3. Under **Store listings**, fill in *What's new in this version* from
    `CHANGELOG.md`.
 4. Submit for certification. It usually clears in one to three days.

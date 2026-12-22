@@ -2,7 +2,8 @@
 <!--
   The Microsoft Store package. Identity values come from Partner Center
   (Product identity) and must match it exactly. The version is filled in from
-  tauri.conf.json by scripts/msix.mjs; the Store needs the fourth part to be 0.
+  tauri.conf.json by scripts/msix.mjs, which also sets the architecture to the
+  exe's own (x64 or arm64); the Store needs the fourth part to be 0.
   The startup task and alias IDs must match src-tauri/src/package.rs.
 -->
 <Package

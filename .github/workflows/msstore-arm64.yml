@@ -1,0 +1,84 @@
+name: Store package (ARM64)
+
+# The Microsoft Store package for Windows on Arm, uploaded in Partner Center
+# beside the x64 one from the Release workflow. A workflow of its own, so a
+# failure here never holds up or changes a release. Started by hand, it
+# packages the branch it runs on and touches no release.
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    runs-on: windows-11-arm
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v6
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v6
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install Rust stable
+        uses: dtolnay/rust-toolchain@stable
+
+      # ring, under rustls, assembles its ARM64 code with clang. Installed
+      # only if the runner has none.
+      - name: clang
+        shell: pwsh
+        run: |
+          $llvm = "C:\Program Files\LLVM\bin"
+          if (-not (Test-Path "$llvm\clang.exe")) {
+            $msi = "$env:RUNNER_TEMP\llvm.msi"
+            Invoke-WebRequest -Uri "https://github.com/llvm/llvm-project/releases/download/llvmorg-23.1.8/LLVM-23.1.8-woa64.msi" -OutFile $msi
+            Start-Process msiexec.exe -Wait -ArgumentList "/i `"$msi`" /qn"
+          }
+          $llvm >> $env:GITHUB_PATH
+          & "$llvm\clang.exe" --version
+          rustc -vV | Select-String host
+
+      - name: Rust cache
+        uses: swatinem/rust-cache@v2
+        with:
+          workspaces: './src-tauri -> target'
+
+      - name: Install frontend dependencies
+        run: npm ci
+
+      # No Arm PC to try the package on, so the tests run on the Arm runner.
+      - name: Tests
+        run: cargo test --release --manifest-path src-tauri/Cargo.toml
+
+      # scripts/msix.mjs names the package after the exe's own architecture;
+      # --arch makes it stop if that is not ARM64.
+      - name: Build and package
+        shell: pwsh
+        env:
+          WINAPP_CLI_TELEMETRY_OPTOUT: '1'
+        run: |
+          npm install --no-save --no-audit --no-fund @microsoft/winappcli@0.8.0
+          $env:PATH = "$PWD\node_modules\.bin;$env:PATH"
+          npm run msix -- --arch arm64
+
+      # The app opens and stays open: catches a missing DLL or a crash at start.
+      - name: Starts on ARM64
+        shell: pwsh
+        run: |
+          $app = Start-Process "src-tauri\target\release\turbo-reader.exe" -PassThru
+          Start-Sleep -Seconds 10
+          if ($app.HasExited) { throw "turbo-reader.exe exited with $($app.ExitCode)" }
+          Stop-Process -Id $app.Id -Force
+
+      - name: Upload the Store package
+        uses: actions/upload-artifact@v6
+        with:
+          name: microsoft-store-msix-arm64
+          path: src-tauri/target/msix/*_arm64.msix
+          if-no-files-found: error
