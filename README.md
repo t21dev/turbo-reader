@@ -24,6 +24,11 @@ By **[t21 dev](https://github.com/t21dev)** and **[TriptoAfsin](https://github.c
 
 ## Install
 
+> [!IMPORTANT]
+> **Turbo Reader is not malware.** Windows Defender, SmartScreen, macOS or another antivirus may warn about or block the download. For files from our [Releases page](https://github.com/t21dev/turbo-reader/releases), that is a false positive: they aren't code-signed yet, and security tools often distrust new, unsigned apps.
+>
+> Turbo Reader is open source, and its downloads are built from this repository's code by GitHub Actions. To be sure you have the real file, compare its SHA-256 with `SHA256SUMS.txt` in the same release. [Why aren't the downloads signed?](#why-arent-the-downloads-signed)
+
 **Windows, Microsoft Store.** Get it from the
 [Microsoft Store](https://apps.microsoft.com/detail/9NLRTCM38V06). The Store
 copy is signed, so SmartScreen doesn't warn, and the Store keeps it up to date.
