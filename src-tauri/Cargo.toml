@@ -55,6 +55,8 @@ regex = "1"
 url = "2"
 quick-xml = "0.36"
 qrcode = { version = "0.14", default-features = false, features = ["svg"] }
+# The language an article is written in, worked out offline.
+whatlang = "0.18"
 
 [target.'cfg(windows)'.dependencies]
 # Tauri's own inner_size() disagrees with the real client rect on an

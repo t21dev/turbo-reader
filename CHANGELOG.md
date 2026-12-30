@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- Translate an article into any of 134 languages from its toolbar. Off by default: the dimmed button
+  opens Settings > Reading to turn it on. It uses Google Translate, or Azure Translator with your
+  own key ([docs/translation.md](docs/translation.md)). Save as Markdown keeps the original.
+- An article shows the language it is written in and the minutes it takes to read, beside its date.
+
 ## [0.40.0] - 2026-12-23
 
 ### Added

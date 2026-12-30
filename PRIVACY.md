@@ -13,6 +13,8 @@ Everything Turbo Reader keeps is stored in its data folder:
 - your settings, window size and position
 - the notification history (the last 200 entries)
 - the key for the AI agent server, if you made one
+- your Azure Translator key, if you added one, stored as it is, without
+  encryption
 
 The data folder is the normal per-user app data folder for
 `dev.t21.turbo-reader` (on Windows, `%APPDATA%\dev.t21.turbo-reader`). The
@@ -36,6 +38,12 @@ Turbo Reader connects to other systems only for these:
   publisher put them, the same as on their website. YouTube videos play inline
   only if you turn that on in Settings, and then through
   `youtube-nocookie.com`.
+- **A translation service, if you turn translation on.** It is off until you
+  switch it on in Settings > Reading. When you then translate an article, its
+  title and text go to Google (`translate.googleapis.com`), or to Microsoft
+  (`api.cognitive.microsofttranslator.com`) if you added your own Azure key.
+  Links and pictures in it are not sent. The service sees your IP address.
+  Which language an article is written in is worked out on your computer.
 - **The website and GitHub, to check for a new version.** Once when the app
   opens, it asks for the latest Turbo Reader release number in three places at
   once: the website (`turbo-reader.t21.dev/latest.json`), GitHub's API

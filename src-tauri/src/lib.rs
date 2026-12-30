@@ -25,6 +25,7 @@ mod readable;
 mod skill;
 mod storage;
 mod strings;
+mod translate;
 mod winstate;
 
 use commands::AppState;
@@ -294,6 +295,11 @@ pub fn run() {
             commands::set_hidden,
             commands::load_full_content,
             commands::article_markdown,
+            translate::translate_texts,
+            translate::translation_service,
+            translate::set_translation_key,
+            translate::clear_translation_key,
+            translate::article_language,
             commands::qr_svg,
             commands::check_for_updates,
             commands::home_summary,

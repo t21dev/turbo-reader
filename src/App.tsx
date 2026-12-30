@@ -32,6 +32,7 @@ import {
   type Source,
 } from "@/lib/api"
 import { readPrefs, writePrefs, type AppPrefs } from "@/lib/prefs"
+import { defaultTarget } from "@/lib/translate"
 import { cn, whenIdle } from "@/lib/utils"
 import { useNavHistory } from "@/lib/navHistory"
 import { nextUnread } from "@/lib/feedOrder"
@@ -90,6 +91,7 @@ export default function App() {
   const [settingsOpen, setSettingsOpen] = useState(false)
   // Set when Settings is opened from home's Customize button.
   const [settingsFocus, setSettingsFocus] = useState<SettingsTab | undefined>(undefined)
+  const [settingsSetting, setSettingsSetting] = useState<string | undefined>(undefined)
   const [shortcutsOpen, setShortcutsOpen] = useState(false)
   const [aboutOpen, setAboutOpen] = useState(false)
   const [paletteOpen, setPaletteOpen] = useState(false)
@@ -307,6 +309,18 @@ export default function App() {
     },
     [],
   )
+
+  /** For every Reader: its Translate button, or the way to switch it on. */
+  const translation = {
+    on: prefs.translate,
+    to: prefs.translateTo ?? defaultTarget(),
+    onTo: (to: string) => updatePrefs({ ...prefs, translateTo: to }),
+    onSetUp: () => {
+      setSettingsFocus("reading")
+      setSettingsSetting("Translate articles")
+      setSettingsOpen(true)
+    },
+  }
 
   function updatePrefs(next: AppPrefs) {
     setPrefs(next)
@@ -1133,6 +1147,7 @@ export default function App() {
               item={current}
               youtubeInline={prefs.youtubeInline}
               fullArticles={prefs.fullArticles}
+              translation={translation}
               onAlwaysFull={alwaysLoadFull}
               onStar={(it) => void toggleStar(it.id, !it.starred)}
               onToggleRead={(it) =>
@@ -1151,6 +1166,7 @@ export default function App() {
             item={current}
             youtubeInline={prefs.youtubeInline}
             fullArticles={prefs.fullArticles}
+            translation={translation}
             onAlwaysFull={alwaysLoadFull}
             onStar={(it) => void toggleStar(it.id, !it.starred)}
             onToggleRead={(it) =>
@@ -1205,9 +1221,11 @@ export default function App() {
             onClose={() => {
               setSettingsOpen(false)
               setSettingsFocus(undefined)
+              setSettingsSetting(undefined)
             }}
             confirm={setPrompt}
             focus={settingsFocus}
+            setting={settingsSetting}
             onImported={afterImport}
           />
         )}
@@ -1263,6 +1281,7 @@ export default function App() {
               item={current}
               youtubeInline={prefs.youtubeInline}
               fullArticles={prefs.fullArticles}
+              translation={translation}
               onAlwaysFull={alwaysLoadFull}
               onStar={(it) => void toggleStar(it.id, !it.starred)}
               onToggleRead={(it) => void toggleRead(it.id, homeReading.sourceId, !it.read)}

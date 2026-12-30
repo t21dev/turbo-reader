@@ -1,4 +1,5 @@
 import { t, tn } from "@/lib/i18n"
+import { isTarget } from "@/lib/translate"
 
 /** Preferences that are not about appearance and not about the home page. */
 export type AppPrefs = {
@@ -23,6 +24,11 @@ export type AppPrefs = {
   /** Load the full article when one that looks like a summary is opened, in
       every feed. Off asks in the article instead. Issue #18. */
   fullArticles: boolean
+  /** Offer to translate articles. Off sends nothing to a translation service. */
+  translate: boolean
+  /** The language articles were last translated into, or null before the
+      first time: then it is the language of the interface. */
+  translateTo: string | null
 }
 
 export const REFRESH_CHOICES = [0, 15, 30, 60, 180] as const
@@ -36,6 +42,8 @@ export const PREF_DEFAULTS: AppPrefs = {
   afterMarkAll: "stay",
   hideReadFeeds: false,
   fullArticles: false,
+  translate: false,
+  translateTo: null,
 }
 
 const KEY = "turbo-prefs"
@@ -56,6 +64,8 @@ export function readPrefs(): AppPrefs {
       afterMarkAll: o.afterMarkAll === "next" ? "next" : "stay",
       hideReadFeeds: o.hideReadFeeds === true,
       fullArticles: o.fullArticles === true,
+      translate: o.translate === true,
+      translateTo: isTarget(o.translateTo) ? o.translateTo : null,
     }
   } catch {
     return PREF_DEFAULTS
