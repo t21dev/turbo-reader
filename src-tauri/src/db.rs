@@ -10,7 +10,7 @@ use anyhow::Result;
 use rusqlite::{Connection, OptionalExtension};
 use std::path::Path;
 
-pub const SCHEMA_VERSION: i32 = 7;
+pub const SCHEMA_VERSION: i32 = 8;
 
 pub fn open(path: &Path) -> Result<Connection> {
     if let Some(dir) = path.parent() {
@@ -69,6 +69,9 @@ fn migrate(conn: &Connection) -> Result<()> {
             "full_content",
             "INTEGER NOT NULL DEFAULT 0",
         );
+    }
+    if current < 8 {
+        conn.execute_batch(SCHEMA_V8)?;
     }
     conn.pragma_update(None, "user_version", SCHEMA_VERSION)?;
     Ok(())
@@ -216,6 +219,16 @@ CREATE TABLE IF NOT EXISTS notifications (
     seen       INTEGER NOT NULL DEFAULT 0
 );
 CREATE INDEX IF NOT EXISTS idx_notifications_seen ON notifications(seen);
+"#;
+
+/// The reader's own Azure Translator key, at most one. Not in `settings`,
+/// because every row there is handed to the page.
+const SCHEMA_V8: &str = r#"
+CREATE TABLE IF NOT EXISTS translation_key (
+    id     INTEGER PRIMARY KEY CHECK (id = 1),
+    key    TEXT NOT NULL,
+    region TEXT NOT NULL
+);
 "#;
 
 fn add_column(conn: &Connection, table: &str, column: &str, decl: &str) {

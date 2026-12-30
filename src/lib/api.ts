@@ -119,6 +119,9 @@ export type BackgroundPrefs = {
   lowMemoryHidden: boolean
 }
 
+/** Which service translates articles. */
+export type TranslationService = { azure: boolean; region: string }
+
 export type UpdateCheck = {
   current: string
   latest: string | null
@@ -283,6 +286,12 @@ export const api = {
   loadFullContent: (id: number) => call<string>("load_full_content", { id }),
   articleMarkdown: (id: number) =>
     call<{ filename: string; markdown: string }>("article_markdown", { id }),
+  /** An ISO 639-3 code, or null when it is not clear. Worked out offline. */
+  articleLanguage: (id: number) => call<string | null>("article_language", { id }),
+  translateTexts: (texts: string[], to: string) => call<string[]>("translate_texts", { texts, to }),
+  translationService: () => call<TranslationService>("translation_service"),
+  setTranslationKey: (key: string, region: string) => call<void>("set_translation_key", { key, region }),
+  clearTranslationKey: () => call<void>("clear_translation_key"),
   qrSvg: (text: string) => call<string>("qr_svg", { text }),
   checkForUpdates: () => call<UpdateCheck>("check_for_updates"),
   getBackground: () => call<BackgroundPrefs>("get_background"),

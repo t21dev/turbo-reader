@@ -25,6 +25,7 @@ import { HomeSettings } from "@/components/HomeSettings"
 import { BackgroundPrefs, Row, Switch } from "@/components/BackgroundPrefs"
 import { AgentSettings } from "@/components/AgentSettings"
 import { StorageSettings } from "@/components/StorageSettings"
+import { TranslationSettings } from "@/components/TranslationSettings"
 import { ShortcutSettings } from "@/components/ShortcutSettings"
 import type { PromptSpec } from "@/components/Prompt"
 import {
@@ -372,6 +373,7 @@ export function SettingsPanel({
   onSortChanged,
   confirm,
   focus,
+  setting,
 }: {
   onClose: () => void
   onImported: () => void
@@ -388,6 +390,8 @@ export function SettingsPanel({
   confirm: (spec: PromptSpec) => void
   /** Open on this tab, as the home page's Customize button does. */
   focus?: SettingsTab
+  /** Point at this setting on opening, by its label in the settings index. */
+  setting?: string
 }) {
   const [tab, setTabState] = useState<SettingsTab>(focus ?? lastTab)
   const setTab = (next: SettingsTab) => {
@@ -513,6 +517,12 @@ export function SettingsPanel({
       }),
     )
   }
+
+  useEffect(() => {
+    const entry = setting && SETTINGS_INDEX.find((e) => e.label === setting)
+    if (entry) goTo(entry)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [setting])
 
   const current = TABS.find((t) => t.key === tab) ?? TABS[0]
   const resettable = tab === "appearance" || tab === "reading"
@@ -896,6 +906,10 @@ export function SettingsPanel({
           </Field>
 
           <FeedReadingList sources={sources} />
+        </Section>
+
+        <Section title={t("Translation")} hidden={tab !== "reading"}>
+          <TranslationSettings on={prefs.translate} onToggle={() => onPrefs({ ...prefs, translate: !prefs.translate })} />
         </Section>
 
         <Section id="settings-home" hidden={tab !== "home"}>

@@ -162,6 +162,8 @@ fn geolocation_cannot_survive_sanitising() {
 - Full-text search across every article, backed by SQLite FTS5, matching as you type
 - Search everything from the title bar or `Ctrl` `K`: feeds, folders and articles in one box
 - Load full content for feeds that only publish a teaser, from a button under the summary, or every time for one feed or for all of them
+- Translate an article into any of 134 languages, with Google or your own Azure Translator key (off until you turn it on: see [docs/translation.md](docs/translation.md))
+- The language an article is written in and the minutes it takes to read, under its title
 - Reading mode on `z`: the article alone, with the sidebar and list out of the way
 - Copy link, save as Markdown, save as PDF, QR code to a phone
 - Hide an article, or mark all as read from 1, 3 or 7 days back
@@ -375,6 +377,8 @@ analytics and no telemetry. It connects to other systems only for these:
 
 - The feeds and websites you add: to fetch new articles, their icons, and the
   full article when you ask for it or turn on always loading it.
+- Google Translate, or Azure Translator with your own key, only if you turn
+  translation on and only when you translate an article.
 - The Turbo Reader website and GitHub, once when the app opens, to check for
   a new release. Turn this off in About.
 - AI agents, only if you turn the agent server on. It answers programs on this

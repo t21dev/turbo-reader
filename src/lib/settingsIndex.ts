@@ -49,6 +49,7 @@ export const SETTINGS_INDEX: SettingEntry[] = [
   { label: m("Text direction"), place: m("Reading"), keywords: "rtl ltr right to left arabic hebrew", target: R },
   { label: m("Installed fonts"), place: m("Reading"), keywords: "system font custom typeface computer local", target: R, anchor: m("Article font") },
   { label: m("Reading settings per feed"), place: m("Reading"), keywords: "feed own font size direction rtl language", target: R, anchor: m("Feeds with their own settings") },
+  { label: m("Translate articles"), place: m("Reading"), keywords: "translation language google azure key foreign", target: R },
   // Home
   { label: m("Show the home page"), place: m("Home"), keywords: "start page landing dashboard", target: H },
   { label: m("Home sections"), place: m("Home"), keywords: "order glance search pinned categories reorder", target: H, anchor: m("Sections") },

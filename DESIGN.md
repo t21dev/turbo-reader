@@ -185,6 +185,8 @@ Reuse these class strings. Line numbers point at the reference implementation.
 
 **Icon button** (`Reader.tsx:393`, ToolButton). `row grid h-7 w-7 place-items-center text-muted-foreground hover:bg-secondary hover:text-foreground disabled:opacity-35 disabled:hover:bg-transparent`. Always `type="button"`, `title`, and `aria-label` when icon-only. Toggled on: `bg-elevated text-system` (`ArticleList.tsx:67`), or `bg-secondary text-foreground` for an open trigger (`Reader.tsx:216`). Smaller variant in section headers: `h-6 w-6 text-subtle` (`Sidebar.tsx:160`).
 
+**Set-up icon button** (`TranslateButton.tsx`). For a toolbar feature that is off: the icon button at `opacity-35`, full on keyboard focus. Unlike a disabled one it can be clicked, and opens the setting that turns the feature on; its label says so.
+
 **Secondary button** (`SettingsPanel.tsx:622`). `row flex h-9 items-center justify-center gap-2 border border-border text-[12px] text-muted-foreground hover:bg-secondary hover:text-foreground disabled:opacity-50`, icon size 13.
 
 **Emphasised button** (`SettingsPanel.tsx:709`, `Welcome.tsx:147`). `row flex h-9 items-center gap-2 border border-system bg-elevated px-4 text-[12.5px] font-medium text-foreground hover:bg-secondary disabled:border-border disabled:opacity-50`.
@@ -246,6 +248,8 @@ Reuse these class strings. Line numbers point at the reference implementation.
 **Empty states.** One quiet line, centred, `animate-rise text-[12px] text-subtle` (`ArticleList.tsx:186`), or `text-[13px]` in the reader (`Reader.tsx:69`). Point to the next action in words, with the key in `text-foreground` (`Sidebar.tsx:246`). No illustrations.
 
 **Installed font list** (`SystemFonts.tsx`, `SystemFontList`). The compact search over a `role="listbox"` of rows, `row h-8 text-[14px]` (`h-7 text-[13px]` in a menu), each family's name drawn in its own face, the chosen one `bg-elevated` with a 12px `Check` in `text-system`. Rows carry `content-visibility: auto` so hundreds of faces cost little. Opened from the ninth font card in Settings > Reading and the Reader menu's "Installed fonts" group.
+
+**Language list** (`TranslateButton.tsx`). The compact search over a 220px `role="listbox"` of `row h-7 text-[12.5px]` rows, the last one used `bg-elevated` with a 12px `Check` in `text-system`. In a `role="dialog"` menu with the search focused, so typing filters; Enter takes the first match.
 
 **Shortcut editor** (`ShortcutSettings.tsx`, Settings > Shortcuts, issue #9). Two panes. Left: a search box that also takes a key press ("press a key to see what it does", shown as key caps in a `border-system` box), an All / Changed · N inline segmented control, then the commands under uppercase 11px group labels as `row h-9` options with the first key's caps and `+N` on the right; a changed command shows a 6px `bg-system` dot; the fixed keys close the list, dimmed. Right: a 248px `sticky` pane, `rounded-xl border bg-background/40 p-4`, with the group and where it works, the command as a 14px semibold heading, one line on what it does, each key in an `h-9 rounded-lg border bg-background` row with Remove, the recording row in `border-system` ("Press a key", "Esc cancels"), a clash as a `border-system/40 bg-system/10` box with Move it here (emphasised outline) and Cancel, "Add another key", then the default keys with Reset. Key caps are the shortcut sheet's `kbd` at `min-w-[1.6rem]`.
 

@@ -12,11 +12,13 @@ import { hintFor, titled, useBindings } from "@/lib/keymap"
 export const LOAD_FULL_EVENT = "turbo-load-full"
 import { EXIT_MS, motionOff } from "@/lib/presence"
 import { looksLikeSummary } from "@/lib/summary"
+import { directionOf, languageName, readingMinutes, translateArticle, type Translation } from "@/lib/translate"
 import { videoId } from "@/lib/youtube"
 import { VideoBlock } from "@/components/VideoBlock"
+import { TranslateButton } from "@/components/TranslateButton"
 import { cn, hostOf } from "@/lib/utils"
 import { Menu, MenuChoices, MenuGroup, MenuItem, MenuSeparator } from "@/components/Menu"
-import { locale, m, t } from "@/lib/i18n"
+import { locale, m, t, tn } from "@/lib/i18n"
 
 type Props = {
   item: ItemFull | null
@@ -24,6 +26,8 @@ type Props = {
   youtubeInline: boolean
   /** Load the rest of any article that looks like a summary, unasked. */
   fullArticles: boolean
+  /** Translating articles: whether it is on, into what, and where to turn it on. */
+  translation: { on: boolean; to: string; onTo: (to: string) => void; onSetUp: () => void }
   /** Set the article's feed to always load full articles. */
   onAlwaysFull: (item: ItemFull) => Promise<void>
   onStar: (item: ItemFull) => void
@@ -43,6 +47,7 @@ export function Reader({
   item,
   youtubeInline,
   fullArticles,
+  translation,
   onAlwaysFull,
   onStar,
   onToggleRead,
@@ -128,6 +133,36 @@ export function Reader({
     () => !!item?.link && !item.fullLoaded && !videoId(item.link) && looksLikeSummary(item.content),
     [item?.link, item?.fullLoaded, item?.content],
   )
+
+  // The language it was written in, once that is clear. Asked again when the
+  // full article arrives: a summary can be too short to tell.
+  const [language, setLanguage] = useState<{ id: number; code: string } | null>(null)
+  useEffect(() => {
+    if (!item) return
+    let live = true
+    api
+      .articleLanguage(item.id)
+      .then((code) => live && setLanguage(code ? { id: item.id, code } : null))
+      .catch(() => undefined)
+    return () => {
+      live = false
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [item?.id, item?.content])
+
+  // A video's description is not what there is to read.
+  const minutes = useMemo(
+    () => (item && !videoId(item.link) ? readingMinutes(item.content) : null),
+    [item?.link, item?.content],
+  )
+
+  // Shown in place of the article it was made from, and of no other: opening
+  // another article or loading the full one goes back to the original.
+  const [translated, setTranslated] = useState<{ id: number; from: string; to: string; result: Translation } | null>(null)
+  const [translating, setTranslating] = useState<number | null>(null)
+  const lastTranslation = useRef(0)
+  const translatedNow =
+    translation.on && translated && translated.id === item?.id && translated.from === item.content ? translated : null
 
   // Feeds set to "Always load full articles" fetch the page on open (issue
   // #7), and so does every summary with that setting on for all feeds.
@@ -222,6 +257,22 @@ export function Reader({
       if (shown.current === id && (!auto || item.loadFull)) setNote(String(err), true)
     } finally {
       if (shown.current === id) setLoadingFull(false)
+    }
+  }
+
+  async function translate(to: string) {
+    if (!item) return
+    const { id, title, content } = item
+    const request = ++lastTranslation.current
+    translation.onTo(to)
+    setTranslating(id)
+    try {
+      const result = await translateArticle(id, { title, content }, to)
+      if (shown.current === id && request === lastTranslation.current) setTranslated({ id, from: content, to, result })
+    } catch (err) {
+      if (shown.current === id) setNote(String(err), true)
+    } finally {
+      if (request === lastTranslation.current) setTranslating(null)
     }
   }
 
@@ -329,6 +380,17 @@ export function Reader({
             <Download size={14} />
           )}
         </ToolButton>
+
+        <TranslateButton
+          on={translation.on}
+          to={translation.to}
+          busy={translating === item.id}
+          disabled={!!loadingFull}
+          translated={!!translatedNow}
+          onTranslate={(to) => void translate(to)}
+          onOriginal={() => setTranslated(null)}
+          onSetUp={translation.onSetUp}
+        />
 
         {item.link && (
           <ToolButton label={titled("Open in browser", "open")} onClick={() => void openUrl(item.link!)}>
@@ -558,17 +620,27 @@ export function Reader({
       <div ref={body} key={item.id} data-reader-body className="animate-rise min-h-0 flex-1 overflow-y-auto">
         <article
           className="reader-column mx-auto px-7 py-8"
-          dir={articleReading.direction}
+          dir={translatedNow ? directionOf(translatedNow.to) : articleReading.direction}
+          lang={translatedNow?.to}
           style={{ ...(ownSettings ? readingStyle(articleReading) : undefined), maxWidth: "var(--reader-width)" }}
         >
           {/* The title is in the reading font too, so a changed font changes
               the whole article, not only its body. Issue #16. */}
           <h1 className="font-(family-name:--reader-font) text-[1.6rem] font-semibold leading-tight tracking-tight">
-            {item.title}
+            {translatedNow?.result.title ?? item.title}
           </h1>
           <p className="no-print mt-2 text-[12px] text-subtle">
             {item.author ? `${item.author} · ` : ""}
             {published}
+            {language?.id === item.id && <span data-article-language>{` · ${languageName(language.code)}`}</span>}
+            {minutes !== null && (
+              <span data-reading-time>
+                {" · "}
+                {summary
+                  ? tn(minutes, "{count} min summary", "{count} min summary")
+                  : tn(minutes, "{count} min read", "{count} min read")}
+              </span>
+            )}
           </p>
           {video && item.link && (
             <VideoBlock
@@ -584,7 +656,7 @@ export function Reader({
             className="prose-feed mt-7"
             onClick={onContentClick}
             onAuxClick={onContentClick}
-            dangerouslySetInnerHTML={{ __html: item.content }}
+            dangerouslySetInnerHTML={{ __html: translatedNow?.result.content ?? item.content }}
           />
           {offerFull && (
             <div
